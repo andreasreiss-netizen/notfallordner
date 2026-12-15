@@ -100,7 +100,8 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='9';
+const APPV='10';
+const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -183,7 +184,7 @@ const fileField=(cur)=>`<label for="f_file">Datei (Foto oder PDF)${cur?` – akt
 /* ---------- Profilauswahl ---------- */
 async function renderProfiles(){
  const ps=(await getAll('profiles')).sort((a,b)=>a.name.localeCompare(b.name));
- $('#app').innerHTML=`<div class="hero"><div class="cross"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M11 3h8v8h8v8h-8v8h-8v-8H3v-8h8z" fill="#fff"/></svg></div><h1>Notfallordner</h1><p class="muted">Gesundheit, Laborwerte und Vorsorge an einem Ort. Alles bleibt verschlüsselt auf diesem iPhone.</p></div>
+ $('#app').innerHTML=`${STANDALONE?'':`<div class="wrap" style="padding-bottom:0"><div class="hint" style="margin:0;border:1.5px solid var(--acc)"><b>Browser-Version</b> – du hast den Notfallordner in Safari geöffnet. iOS speichert die Daten hier <b>getrennt</b> von der App auf dem Home-Bildschirm. Für den Alltag bitte die App über das Symbol auf dem Home-Bildschirm öffnen und Backups dort importieren.</div></div>`}<div class="hero"><div class="cross"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M11 3h8v8h8v8h-8v8h-8v-8H3v-8h8z" fill="#fff"/></svg></div><h1>Notfallordner</h1><p class="muted">Gesundheit, Laborwerte und Vorsorge an einem Ort. Alles bleibt verschlüsselt auf diesem iPhone.</p></div>
  <div class="wrap">${ps.length?ps.map(p=>`<div class="card prof" data-id="${esc(p.id)}"><div class="av">${esc((p.name[0]||'?').toUpperCase())}</div><div class="grow"><h3>${esc(p.name)}</h3><div class="small muted">Stand ${new Date(p.updated).toLocaleDateString('de-DE')}</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>`).join(''):`<div class="card"><h3>Noch kein Profil</h3><p class="muted small">Leg ein Profil für dich an. Für deine Frau entweder ein zweites Profil hier oder auf ihrem iPhone anlegen und per Backup austauschen.</p></div>`}
  <div class="row"><button class="btn pri grow" id="bNew">+ Profil anlegen</button></div>
  <h2 style="margin-top:28px">Austausch & Sicherung</h2>
@@ -214,7 +215,7 @@ async function importFile(file){let d;try{d=JSON.parse(await file.text())}catch(
 const ICONS={notfall:'<path d="M12 21s-7-4.5-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/><path d="M12 10v5M9.5 12.5h5"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7 15h10"/>',docs:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',vorsorge:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'};
 const TABS=[['notfall','Notfall'],['labor','Labor'],['docs','Dokumente'],['vorsorge','Vorsorge']];
 function renderMain(){if(!S.v)return renderProfiles();
- $('#app').innerHTML=`<div class="top"><div class="av" style="width:34px;height:34px;font-size:15px">${esc((S.v.notfall.name||'?')[0].toUpperCase())}</div><div class="t">${esc(S.v.notfall.name||'Profil')} <span class="small muted" style="font-weight:400">· V${APPV}</span></div><button class="btn sm" id="bLock">Sperren</button></div><div class="main"><div class="wrap" id="view"></div></div>
+ $('#app').innerHTML=`<div class="top"><div class="av" style="width:34px;height:34px;font-size:15px">${esc((S.v.notfall.name||'?')[0].toUpperCase())}</div><div class="t">${esc(S.v.notfall.name||'Profil')} <span class="small muted" style="font-weight:400">· V${APPV}${STANDALONE?'':' · Browser'}</span></div><button class="btn sm" id="bLock">Sperren</button></div><div class="main"><div class="wrap" id="view"></div></div>
  <nav class="tabs">${TABS.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('')}</nav>`;
  $('#bLock').onclick=lock;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderMain();scrollTo(0,0)});
  ({notfall:vNotfall,labor:vLabor,docs:vDocs,vorsorge:vVorsorge})[S.tab]()}
