@@ -81,6 +81,14 @@ svg.ch{width:100%;height:180px;display:block}
 .imp .g{grid-column:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .imp .g input,.imp .n{padding:8px;font-size:16px}
 .imp.off{opacity:.45}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:8px;-webkit-overflow-scrolling:touch}
+table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%}
+.lt th,.lt td{padding:9px 12px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:end;font-variant-numeric:tabular-nums}
+.lt thead th{position:sticky;top:0;background:var(--panel);z-index:2;font-size:13px;color:var(--mut);font-weight:600}
+.lt tbody th{position:sticky;left:0;background:var(--panel);z-index:1;text-align:start;font-weight:400;border-right:1px solid var(--line);max-width:46vw;white-space:normal}
+.lt thead th:first-child{left:0;z-index:3;text-align:start;border-right:1px solid var(--line)}
+.lt tbody th b{display:block;font-weight:600}.lt tbody th span{display:block;font-size:12px}
+.lt tr[data-p]{cursor:pointer}.lt td.hi{color:var(--acc);font-weight:700}.lt td.lo{color:var(--warn);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90vw}
 </style>
 <div id="app"></div>
@@ -230,22 +238,34 @@ function vNotfall(){const n=S.v.notfall;const has=NF.slice(1).some(([k])=>n[k]);
 /* Labor */
 const flag=e=>{const v=num(e.wert),lo=num(e.refMin),hi=num(e.refMax);if(isNaN(v))return'';if(!isNaN(hi)&&v>hi)return'hi';if(!isNaN(lo)&&v<lo)return'lo';return''};
 const flagTxt=f=>f==='hi'?' ↑':f==='lo'?' ↓':'';
-const refTxt=e=>e.refMin||e.refMax?`Ref. ${e.refMin||'–'} bis ${e.refMax||'–'}`:'';
+const refTxt=e=>e.refMin&&e.refMax?`Ref. ${e.refMin} bis ${e.refMax}`:e.refMax?`Ref. < ${e.refMax}`:e.refMin?`Ref. > ${e.refMin}`:'';
 function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.parameter))].sort((a,b)=>a.localeCompare(b,'de'));
  if(S.labParam&&!params.includes(S.labParam))S.labParam=null;
  const latest=p=>L.filter(e=>e.parameter===p).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];
- let h=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Laborwerte</h2><button class="btn sm" id="bImp">Import</button><button class="btn pri sm" id="bAdd">+ Eintragen</button></div><input type="file" id="labF" accept=".pdf,.xlsx,.csv,.txt,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>`;
+ let h=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Laborwerte</h2><button class="btn sm" id="bImp">Import</button><button class="btn pri sm" id="bAdd">+ Eintragen</button></div><input type="file" id="labF" accept=".pdf,.xlsx,.xls,.csv,.txt,.numbers,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/x-iwork-numbers-sffnumbers,application/vnd.apple.numbers" hidden>`;
  if(!L.length)h+=`<div class="card"><p class="muted">Noch keine Werte. Über „Import“ liest die App Laborbefunde als PDF, Excel (xlsx) oder CSV ein – du prüfst die erkannten Werte, bevor sie gespeichert werden. Alternativ mit „+ Eintragen“ von Hand.</p></div>`;
- else if(!S.labParam){h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e);return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${L.filter(x=>x.parameter===p).length} Wert(e)</div></div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
+ else if(!S.labParam){const view=S.labView||'tabelle';
+  h+=`<div class="chips"><button class="chip ${view==='tabelle'?'on':''}" data-v="tabelle">Tabelle</button><button class="chip ${view==='liste'?'on':''}" data-v="liste">Liste mit Verlauf</button></div>`;
+  if(view==='liste')h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e),n=L.filter(x=>x.parameter===p).length;return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${n} Wert${n>1?'e':''}</div></div>${spark(L.filter(x=>x.parameter===p))}<div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`;
+  else{const dates=[...new Set(L.map(e=>e.datum))].sort((a,b)=>dval(b)-dval(a));
+   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th>${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${params.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+   <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve.</p>`}}
  else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
-  h+=`<button class="btn sm" id="bBack" style="margin-bottom:12px">‹ Alle Werte</button><div class="card"><h2>${esc(S.labParam)}</h2><div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
+  h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)}</h2><div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
   <div class="card">${es.map(e=>{const f=flag(e);return`<div class="li" data-id="${esc(e.id)}"><div class="grow"><h3>${fmtD(e.datum)}</h3>${e.notiz?`<div class="small muted">${esc(e.notiz)}</div>`:''}</div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
  $('#view').innerHTML=h;
  $('#bAdd').onclick=()=>labForm();
  $('#bImp').onclick=()=>$('#labF').click();$('#labF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)labImport(f)};
- document.querySelectorAll('.li[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain()});
+ document.querySelectorAll('.li[data-p],tr[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain();scrollTo(0,0)});
+ document.querySelectorAll('.chip[data-v]').forEach(c=>c.onclick=()=>{S.labView=c.dataset.v;renderMain()});
  document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
- if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam));draw();new ResizeObserver(draw).observe(svg)}}
+ if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));draw();new ResizeObserver(draw).observe(svg)}}
+function spark(es){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);if(pts.length<2)return'<span style="width:72px;flex:none"></span>';
+ const W=72,H=26,lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y)),t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>2+(W-4)*(t1>t0?(t-t0)/(t1-t0):.5),Y=v=>H-3-(H-6)*(hi>lo?(v-lo)/(hi-lo):.5),l=pts[pts.length-1];
+ return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="flex:none" aria-hidden="true"><polyline fill="none" stroke="var(--mut)" stroke-width="1.5" points="${pts.map(p=>X(p.t)+','+Y(p.y)).join(' ')}"/><circle cx="${X(l.t)}" cy="${Y(l.y)}" r="3" fill="${l.f?'var(--acc)':'var(--ink)'}"/></svg>`}
+function renameParam(){const old=S.labParam;const others=[...new Set(S.v.labor.map(x=>x.parameter))].filter(x=>x!==old);
+ sheet(`<h2>„${esc(old)}“ umbenennen</h2><p class="small muted">Gibst du den Namen eines vorhandenen Werts ein, werden beide zu einer Verlaufskurve zusammengeführt – z. B. „Creatinin (enzymatisch)“ und „Kreatinin“.</p>${field('nn','Neuer Name',old,'text','list="renlist" autocomplete="off"')}<datalist id="renlist">${others.map(k=>`<option value="${esc(k)}">`).join('')}</datalist><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f)=>{if(a!=='ok')return;const nn=fv(f,'nn');if(!nn||nn===old)return closeSheet();
+  S.v.labor.forEach(x=>{if(x.parameter===old)x.parameter=nn});await save();S.labParam=nn;closeSheet();toast(others.includes(nn)?'Zusammengeführt':'Umbenannt');renderMain()})}
 function labForm(e,keepDate){const isNew=!e;e=e||{datum:keepDate||today(),parameter:S.labParam||''};const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];
  const f=sheet(`<h2>${isNew?'Laborwert eintragen':'Laborwert ändern'}</h2>${field('datum','Datum',e.datum,'date')}${field('parameter','Wert (z. B. HbA1c)',e.parameter,'text','list="lablist" autocomplete="off"')}<datalist id="lablist">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
  <div class="row"><div class="grow">${field('wert','Ergebnis',e.wert||'','text','inputmode="decimal"')}</div><div class="grow">${field('einheit','Einheit',e.einheit||'')}</div></div>
@@ -310,7 +330,7 @@ function vsForm(x){const isNew=!x;x=x||{art:''};const std=VORSORGE.includes(x.ar
 /* ---------- Labor-Import: PDF, XLSX, CSV (alles lokal) ---------- */
 const NUMRE=/^[<>≤≥]?\d+(?:[.,]\d+)?$/;
 const FLAGRE=/^(?:[HLhl+*↑↓]{1,3}|-{1,3}|hoch|niedrig|erhöht|erniedrigt|pathol\.?|path\.?)$/i;
-const SKIP=/(seite \d|tel\.|telefon|fax|geb\.|geburtsdatum|stra(ß|ss)e|str\.|plz|www\.|@|befund-?nr|auftrags?-?nr|patient|einsender|iban|ust-?id|uhrzeit)/i;
+const SKIP=/(seite \d|tel\.|telefon|fax|geb\.|geburtsdatum|stra(ß|ss)e|str\.|plz|www\.|@|befund-?nr|auftrags?-?nr|patient|einsender|iban|ust-?id|uhrzeit|tabelle \d|blatt \d|export summary|exportübersicht)/i;
 const DATERE=/\b(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b/;
 const isoDate=s=>{const m=String(s||'').match(DATERE);if(!m)return'';let y=+m[3];if(y<100)y+=y>50?1900:2000;return`${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`};
 const xlDate=n=>{const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5);return`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};
@@ -367,7 +387,11 @@ async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs
   let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
 function docDate(lines){for(const kw of[/abnahme/i,/entnahme/i,/probenahme/i,/eingang/i,/befunddatum|untersuchungsdatum/i,/endbefund|erstellt/i]){for(const l of lines){const i=l.search(kw);if(i>=0){const d=isoDate(l.slice(i));if(d)return d}}}
  const l=lines.find(l=>DATERE.test(l)&&!/geb/i.test(l));return l?isoDate(l):''}
-async function labImport(file){toast('Lese Datei …');const buf=await file.arrayBuffer();const n=file.name.toLowerCase();let rows=[],date='';
+async function labImport(file){const n=file.name.toLowerCase();
+ const how=(t,steps)=>sheet(`<h2>${t}</h2><p>Dieses Format kann die App nicht direkt lesen. So geht es trotzdem:</p><ol>${steps.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ol><p class="small muted">Danach die neue Datei hier über „Import“ auswählen.</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{});
+ if(n.endsWith('.numbers'))return how('Numbers-Datei',['Datei in der Numbers-App öffnen.','Oben auf <b>…</b> (bzw. Teilen-Symbol) tippen → <b>Exportieren</b>.','<b>Excel</b> wählen, bei mehreren Tabellen „Eine pro Blatt“, dann <b>In Dateien sichern</b>.']);
+ if(n.endsWith('.xls'))return how('Alte Excel-Datei (.xls)',['Datei in Excel oder Numbers öffnen.','Als <b>Excel-Arbeitsmappe (.xlsx)</b> oder <b>CSV</b> speichern bzw. exportieren.']);
+ toast('Lese Datei …');const buf=await file.arrayBuffer();let rows=[],date='';
  try{if(n.endsWith('.pdf')||file.type==='application/pdf'){const lines=await pdfLines(buf);if(!lines.length)return toast('Kein Text im PDF – vermutlich ein Scan. Bitte vorerst von Hand eintragen.');date=docDate(lines);lines.forEach((l,i)=>{const e=parseLine(l);if(!e)return;if(!e.refMin&&!e.refMax){const nx=lines[i+1]||'';if(/^[^\d]{2,30}:\s*[<>≤≥]?\s*\d/.test(nx)){const r=parseRef(nx.split(':').slice(1).join(':'));if(r){e.refMin=r.refMin;e.refMax=r.refMax}}}rows.push(e)})}
   else if(n.endsWith('.xlsx')){for(const sh of await readXlsx(buf))rows.push(...tableToEntries(sh))}
   else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){return sheet(`<h2>Import fehlgeschlagen</h2><p>Die Datei konnte nicht gelesen werden.</p><p class="small muted">Technische Meldung: ${esc(e&&e.message||e)}</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{})}
