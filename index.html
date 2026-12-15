@@ -167,11 +167,11 @@ async function renderProfiles(){
  <div class="row"><button class="btn grow" id="bExp">Backup teilen</button><button class="btn grow" id="bImp">Backup importieren</button></div>
  <input type="file" id="impF" accept=".json,application/json" hidden>
  <p class="small muted" style="margin-top:24px">Kein Passwort-Reset möglich: Wer das Passwort vergisst, kommt nicht mehr an die Daten. Passwörter zusätzlich auf Papier im echten Notfallordner aufbewahren.</p></div>`;
- document.querySelectorAll('.prof').forEach(el=>el.onclick=()=>askPw(el.dataset.id,ps.find(p=>p.id===el.dataset.id).name));
+ document.querySelectorAll('.prof').forEach(el=>el.onclick=()=>{const p=ps.find(p=>p.id===el.dataset.id);if(p.bio)bioUnlock(p);else askPw(p.id,p.name)});
  $('#bNew').onclick=newProfile;$('#bExp').onclick=exportAll;
  $('#bImp').onclick=()=>$('#impF').click();$('#impF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
 }
-function askPw(id,name){sheet(`<h2>${esc(name)}</h2>${field('pw','Passwort','','password','autocomplete="current-password"')}<p class="small hi" id="err" hidden>Falsches Passwort.</p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Öffnen</button></div>`,async(a,f,b)=>{if(a==='x')return closeSheet();b.disabled=true;b.textContent='Prüfe …';const ok=await unlock(id,fv(f,'pw'));if(ok){closeSheet();renderMain()}else{b.disabled=false;b.textContent='Öffnen';f.querySelector('#err').hidden=false}})}
+function askPw(id,name,note=''){sheet(`<h2>${esc(name)}</h2>${note?`<p class="small muted">${esc(note)}</p>`:''}${field('pw','Passwort','','password','autocomplete="current-password"')}<p class="small hi" id="err" hidden>Falsches Passwort.</p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Öffnen</button></div>`,async(a,f,b)=>{if(a==='x')return closeSheet();b.disabled=true;b.textContent='Prüfe …';const ok=await unlock(id,fv(f,'pw'));if(ok){closeSheet();renderMain()}else{b.disabled=false;b.textContent='Öffnen';f.querySelector('#err').hidden=false}})}
 function newProfile(){sheet(`<h2>Neues Profil</h2>${field('name','Name')}${field('pw','Passwort (mind. 8 Zeichen)','','password','autocomplete="new-password"')}${field('pw2','Passwort wiederholen','','password','autocomplete="new-password"')}<p class="small muted">Damit ihr gegenseitig Zugriff habt, muss der Partner dieses Passwort kennen.</p><p class="small hi" id="err"></p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Anlegen</button></div>`,async(a,f,b)=>{if(a==='x')return closeSheet();const n=fv(f,'name'),p=f.elements.pw.value,p2=f.elements.pw2.value,er=f.querySelector('#err');if(!n)return er.textContent='Bitte einen Namen eingeben.';if(p.length<8)return er.textContent='Das Passwort braucht mindestens 8 Zeichen.';if(p!==p2)return er.textContent='Die Passwörter stimmen nicht überein.';b.disabled=true;b.textContent='Lege an …';await createProfile(n,p);closeSheet();renderMain()})}
 
 /* ---------- Backup ---------- */
@@ -182,7 +182,7 @@ async function importFile(file){let d;try{d=JSON.parse(await file.text())}catch(
  let n=0;for(const p of d.profiles){const loc=await get('profiles',p.id);if(loc&&loc.updated===p.updated)continue;
   if(loc&&loc.updated>p.updated&&!(await ask(`„${loc.name}“ ist auf diesem iPhone neuer als im Backup. Trotzdem mit dem älteren Stand überschreiben?`,'Überschreiben','Behalten')))continue;
   for(const f of await filesOf(p.id))await del('files',f.id);
-  await put('profiles',{id:p.id,name:p.name,updated:p.updated,salt:unb64(p.salt),iv:unb64(p.iv),ct:unb64(p.ct).buffer});
+  await put('profiles',{id:p.id,name:p.name,updated:p.updated,salt:unb64(p.salt),iv:unb64(p.iv),ct:unb64(p.ct).buffer,...(loc&&loc.bio&&loc.salt&&b64(loc.salt)===p.salt?{bio:loc.bio}:{})});
   for(const f of(d.files||[]).filter(f=>f.profileId===p.id))await put('files',{id:f.id,profileId:f.profileId,iv:unb64(f.iv),ct:unb64(f.ct).buffer});n++}
  toast(n?`${n} Profil${n>1?'e':''} übernommen`:'Alles war schon aktuell');renderProfiles()}
 
@@ -195,6 +195,26 @@ function renderMain(){if(!S.v)return renderProfiles();
  $('#bLock').onclick=lock;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderMain();scrollTo(0,0)});
  ({notfall:vNotfall,labor:vLabor,docs:vDocs,vorsorge:vVorsorge})[S.tab]()}
 
+/* ---------- Face ID / Touch ID (WebAuthn-Passkey mit PRF) ---------- */
+const bioOK=()=>!!(window.PublicKeyCredential&&navigator.credentials&&window.isSecureContext);
+async function prfKey(out){const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:te.encode('notfallordner-bio')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function prfGet(id,salt){const a=await navigator.credentials.get({publicKey:{challenge:crypto.getRandomValues(new Uint8Array(32)),allowCredentials:[{type:'public-key',id}],userVerification:'required',timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+ const out=a&&a.getClientExtensionResults().prf?.results?.first;if(!out)throw new Error('Face ID liefert auf diesem Gerät keinen Schlüssel (iOS 18 oder neuer nötig).');return prfKey(out)}
+async function checkPw(pid,pw){const p=await get('profiles',pid);try{await dec(await deriveKey(pw,p.salt),p.iv,p.ct);return true}catch(e){return false}}
+async function enableBio(pw){const p=await get('profiles',S.pid);const salt=crypto.getRandomValues(new Uint8Array(32));
+ const cred=await navigator.credentials.create({publicKey:{rp:{name:'Notfallordner'},user:{id:crypto.getRandomValues(new Uint8Array(16)),name:'Notfallordner – '+p.name,displayName:'Notfallordner – '+p.name},challenge:crypto.getRandomValues(new Uint8Array(32)),
+  pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'preferred',userVerification:'required'},timeout:60000,extensions:{prf:{eval:{first:salt}}}}});
+ const ext=cred.getClientExtensionResults().prf;if(!ext||ext.enabled===false)throw new Error('Dieses Gerät unterstützt Face ID für Web-Apps noch nicht. Nötig ist iOS 18 oder neuer.');
+ const id=new Uint8Array(cred.rawId);const key=ext.results?.first?await prfKey(ext.results.first):await prfGet(id,salt);
+ const{iv,ct}=await enc(key,te.encode(pw));p.bio={id,salt,iv,ct};await put('profiles',p)}
+async function bioUnlock(p){try{const key=await prfGet(p.bio.id,p.bio.salt);const pw=td.decode(await dec(key,p.bio.iv,p.bio.ct));if(await unlock(p.id,pw))return renderMain();throw new Error('x')}catch(e){askPw(p.id,p.name,e&&e.name!=='NotAllowedError'&&e.message!=='x'?'Face ID hat nicht geklappt – bitte Passwort eingeben.':'')}}
+async function bioCard(){const c=$('#bioCard');if(!c||!bioOK())return;const p=await get('profiles',S.pid);c.hidden=false;
+ $('#bioTxt').textContent=p.bio?'Aktiv auf diesem Gerät. Das Passwort funktioniert weiterhin.':'Dieses Profil auf diesem Gerät mit Face ID oder Touch ID entsperren.';$('#bBio').textContent=p.bio?'Ausschalten':'Einschalten';
+ $('#bBio').onclick=async()=>{if(p.bio){if(await ask('Face ID für dieses Profil auf diesem Gerät ausschalten?','Ausschalten')){delete p.bio;await put('profiles',p);toast('Face ID ausgeschaltet')}return renderMain()}
+  sheet(`<h2>Face ID einschalten</h2><p class="small muted">Zur Bestätigung einmal das Passwort dieses Profils eingeben. Danach fragt das Gerät nach Face ID bzw. Touch ID – eventuell zweimal.</p>${field('pw','Passwort','','password','autocomplete="current-password"')}<p class="small hi" id="err"></p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Weiter</button></div>`,async(a,f,b)=>{if(a!=='ok')return;const er=f.querySelector('#err');er.textContent='';const pw=f.elements.pw.value;
+   b.disabled=true;b.textContent='Prüfe …';if(!(await checkPw(S.pid,pw))){b.disabled=false;b.textContent='Weiter';return er.textContent='Falsches Passwort.'}
+   try{await enableBio(pw);closeSheet();toast('Face ID ist eingeschaltet');renderMain()}catch(e){b.disabled=false;b.textContent='Weiter';er.textContent=e.name==='NotAllowedError'?'Abgebrochen.':(e.message||String(e))}})}}
+
 /* Telefonnummern als Links */
 const telify=t=>esc(t).replace(/(\+?\d[\d \/()\-]{4,}\d)/g,m=>{const d=m.replace(/[^\d+]/g,'');return d.replace('+','').length>=6?`<a class="tel" href="tel:${d}">${m}</a>`:m});
 /* Notfall */
@@ -202,7 +222,9 @@ function vNotfall(){const n=S.v.notfall;const has=NF.slice(1).some(([k])=>n[k]);
  $('#view').innerHTML=`<div class="hint">Tipp: Allergien, Medikamente und Notfallkontakte zusätzlich in den <b>Notfallpass der Health-App</b> eintragen – der ist ohne Entsperren erreichbar.</div>
  <div class="card"><div class="row"><h2 class="grow">Notfalldaten</h2><button class="btn sm" id="bEd">Bearbeiten</button></div>
  ${has?`<dl class="nf">${NF.filter(([k])=>n[k]).map(([k,l,t])=>`<dt>${esc(l)}</dt><dd class="${k==='name'||k==='blutgruppe'||k==='allergien'?'big':''}">${t==='date'?esc(fmtD(n[k])):telify(n[k])}</dd>`).join('')}</dl>`:`<p class="muted">Noch leer. Trag hier ein, was Ärzte im Notfall sofort wissen müssen.</p>`}</div>
- <p class="small muted">Diese Seite kannst du im Ernstfall direkt dem Rettungsdienst zeigen.</p>`;
+ <p class="small muted">Diese Seite kannst du im Ernstfall direkt dem Rettungsdienst zeigen.</p>
+ <div class="card" id="bioCard" hidden><div class="row"><div class="grow"><h3>Face ID / Touch ID</h3><div class="small muted" id="bioTxt"></div></div><button class="btn sm" id="bBio"></button></div></div>`;
+ bioCard();
  $('#bEd').onclick=()=>sheet(`<h2>Notfalldaten</h2>${NF.map(([k,l,t])=>field(k,l,n[k]||'',t||'text')).join('')}<div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f)=>{if(a==='ok'){NF.forEach(([k])=>n[k]=fv(f,k));await save();toast('Gespeichert')}closeSheet();renderMain()})}
 
 /* Labor */
