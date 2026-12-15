@@ -73,8 +73,12 @@ svg.ch{width:100%;height:180px;display:block}
 .sh .acts .btn{flex:1}
 .viewer{position:fixed;inset:0;z-index:30;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .viewer .vb{display:flex;gap:8px;padding:8px;align-items:center;color:#fff}
+.viewer .btn{background:#2c2c2e;color:#fff;border-color:#48484a}
 .viewer .vc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#222}
-.viewer img{max-width:100%;display:block;margin:0 auto}
+.viewer img{width:calc(100% * var(--z,1));max-width:none;display:block;margin:0 auto}
+.viewer .pages{display:flex;flex-direction:column;align-items:center;gap:10px;padding:8px;min-width:fit-content}
+.viewer canvas{background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.4);flex:none}
+.viewer .vmsg{color:#ddd;padding:24px 16px;text-align:center}
 .viewer iframe{width:100%;height:100%;border:0;background:#fff}
 .imp{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px 8px;align-items:center}
 .imp input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
@@ -96,7 +100,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='8';
+const APPV='9';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -148,10 +152,21 @@ async function addFile(file){let buf=await file.arrayBuffer(),type=file.type||'a
 async function openFile(o){const f=await get('files',o.fileId);if(!f)return toast('Datei nicht gefunden');const blob=new Blob([await dec(S.key,f.iv,f.ct)],{type:o.fileType});showViewer(blob,o.fileName,o.fileType)}
 let vURL;
 function showViewer(blob,name,type){closeViewer();vURL=URL.createObjectURL(blob);const v=document.createElement('div');v.className='viewer';
- const body=type.startsWith('image/')?`<img src="${vURL}" alt="">`:type==='application/pdf'?`<iframe src="${vURL}" title="Dokument"></iframe>`:`<p style="color:#fff;padding:16px">Vorschau nicht möglich – über „Öffnen in …“ ansehen.</p>`;
- v.innerHTML=`<div class="vb"><button class="btn sm" data-a="close">Schließen</button><span class="grow small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span><button class="btn sm" data-a="share">Öffnen in …</button></div><div class="vc">${body}</div>`;
- v.onclick=async e=>{const a=e.target.dataset.a;if(a==='close')closeViewer();if(a==='share')shareFile(new File([blob],name,{type}))};document.body.appendChild(v)}
-function closeViewer(){const v=$('.viewer');if(v)v.remove();if(vURL){URL.revokeObjectURL(vURL);vURL=null}}
+ const isPdf=type==='application/pdf'||/\.pdf$/i.test(name);
+ const body=type.startsWith('image/')?`<img src="${vURL}" alt="">`:isPdf?`<div class="pages"><p class="vmsg">Dokument wird geladen …</p></div>`:`<p class="vmsg">Vorschau nicht möglich – über „Öffnen in …“ ansehen.</p>`;
+ v.innerHTML=`<div class="vb"><button class="btn sm" data-a="close">Schließen</button><span class="grow small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap" id="vName">${esc(name)}</span>${isPdf||type.startsWith('image/')?`<button class="btn sm" data-a="out" aria-label="Verkleinern">−</button><button class="btn sm" data-a="in" aria-label="Vergrößern">+</button>`:''}<button class="btn sm" data-a="share">Öffnen in …</button></div><div class="vc">${body}</div>`;
+ let zoom=1;const apply=()=>{const vc=v.querySelector('.vc');vc.style.setProperty('--z',zoom);if(isPdf)renderPdf(v,blob,zoom)};
+ v.onclick=async e=>{const a=e.target.dataset.a;if(a==='close')closeViewer();if(a==='share')shareFile(new File([blob],name,{type}));if(a==='in'&&zoom<3){zoom=Math.min(3,zoom+.5);apply()}if(a==='out'&&zoom>1){zoom=Math.max(1,zoom-.5);apply()}};
+ document.body.appendChild(v);if(isPdf)renderPdf(v,blob,1)}
+let pdfRender=0;
+async function renderPdf(v,blob,zoom){const my=++pdfRender;const box=v.querySelector('.pages');try{const pdfjs=await getPdfjs();const doc=await pdfjs.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise;
+  if(my!==pdfRender||!v.isConnected)return;box.innerHTML='';const W=Math.min(v.querySelector('.vc').clientWidth-16,1000)*zoom;const dpr=Math.min(window.devicePixelRatio||1,2);
+  const nm=v.querySelector('#vName');if(nm&&doc.numPages>1)nm.textContent=nm.textContent.replace(/ · \d+ Seiten$/,'')+` · ${doc.numPages} Seiten`;
+  for(let i=1;i<=doc.numPages;i++){if(my!==pdfRender||!v.isConnected)return;const pg=await doc.getPage(i);const vp0=pg.getViewport({scale:1});const sc=W/vp0.width;const vp=pg.getViewport({scale:sc*dpr});
+   const c=document.createElement('canvas');c.width=Math.floor(vp.width);c.height=Math.floor(vp.height);c.style.width=Math.floor(vp.width/dpr)+'px';c.style.height=Math.floor(vp.height/dpr)+'px';box.appendChild(c);
+   await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+ catch(e){if(v.isConnected)box.innerHTML=`<p class="vmsg">PDF konnte nicht angezeigt werden (${esc(e.message||e)}). Über „Öffnen in …“ geht es trotzdem.</p>`}}
+function closeViewer(){pdfRender++;const v=$('.viewer');if(v)v.remove();if(vURL){URL.revokeObjectURL(vURL);vURL=null}}
 async function shareFile(file){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
 
 /* ---------- Dialoge ---------- */
@@ -400,9 +415,10 @@ function tableToEntries(rows){const out=[];const H=/parameter|analyse|untersuchu
 const RS_POLY=`if(typeof ReadableStream!=='undefined'&&!ReadableStream.prototype[Symbol.asyncIterator]){ReadableStream.prototype.values=function(o){const pc=o&&o.preventCancel;const r=this.getReader();return{async next(){try{const x=await r.read();if(x.done)r.releaseLock();return x}catch(e){r.releaseLock();throw e}},async return(v){if(!pc){const c=r.cancel(v);r.releaseLock();await c}else r.releaseLock();return{done:true,value:v}},[Symbol.asyncIterator](){return this}}};ReadableStream.prototype[Symbol.asyncIterator]=ReadableStream.prototype.values}`;
 (0,eval)(RS_POLY);
 let pdfWorker;
-async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs')}catch(e){throw new Error('PDF-Leser konnte nicht geladen werden (Ordner lib fehlt?) – '+(e.message||e))}
+async function getPdfjs(){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs')}catch(e){throw new Error('PDF-Leser konnte nicht geladen werden (Ordner lib fehlt?) – '+(e.message||e))}
  const wURL=new URL('lib/pdf.worker.min.mjs',location.href).href;
- try{if(!pdfWorker){const blob=new Blob([RS_POLY+';\nimport '+JSON.stringify(wURL)+';'],{type:'text/javascript'});pdfWorker=new Worker(URL.createObjectURL(blob),{type:'module'})}pdfjs.GlobalWorkerOptions.workerPort=pdfWorker}catch(e){pdfjs.GlobalWorkerOptions.workerSrc=wURL}const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
+ try{if(!pdfWorker){const blob=new Blob([RS_POLY+';\nimport '+JSON.stringify(wURL)+';'],{type:'text/javascript'});pdfWorker=new Worker(URL.createObjectURL(blob),{type:'module'})}pdfjs.GlobalWorkerOptions.workerPort=pdfWorker}catch(e){pdfjs.GlobalWorkerOptions.workerSrc=wURL}return pdfjs}
+async function pdfLines(buf){const pdfjs=await getPdfjs();const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
   let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
 function docDate(lines){for(const kw of[/abnahme/i,/entnahme/i,/probenahme/i,/eingang/i,/befunddatum|untersuchungsdatum/i,/endbefund|erstellt/i]){for(const l of lines){const i=l.search(kw);if(i>=0){const d=isoDate(l.slice(i));if(d)return d}}}
