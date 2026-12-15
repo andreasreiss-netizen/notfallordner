@@ -93,6 +93,8 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 .lt thead th:first-child{left:0;z-index:3;text-align:start;border-right:1px solid var(--line)}
 .lt tbody th b{display:block;font-weight:600}.lt tbody th span{display:block;font-size:12px}
 .lt tr[data-p]{cursor:pointer}.lt th.dh{cursor:pointer;text-decoration:underline dotted}.lt td.hi{color:var(--acc);font-weight:700}.lt td.lo{color:var(--warn);font-weight:700}
+.ib{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mut);background:none;color:var(--mut);font:italic 700 13px Georgia,serif;cursor:pointer;vertical-align:middle;margin-inline-start:4px;padding:0;position:relative}
+.ib::after{content:"";position:absolute;inset:-10px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90vw}
 </style>
 <div id="app"></div>
@@ -100,7 +102,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='10';
+const APPV='11';
 const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -252,6 +254,84 @@ function vNotfall(){const n=S.v.notfall;const has=NF.slice(1).some(([k])=>n[k]);
  bioCard();
  $('#bEd').onclick=()=>sheet(`<h2>Notfalldaten</h2>${NF.map(([k,l,t])=>field(k,l,n[k]||'',t||'text')).join('')}<div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f)=>{if(a==='ok'){NF.forEach(([k])=>n[k]=fv(f,k));await save();toast('Gespeichert')}closeSheet();renderMain()})}
 
+
+/* ---------- Kurzinfos zu Laborwerten (allgemein, ersetzt keine ärztliche Beurteilung) ---------- */
+const LABINFO=[
+[/hba1c/,'„Langzeitblutzucker“: zeigt den durchschnittlichen Blutzucker der letzten etwa 8–12 Wochen. Dient zur Erkennung und Verlaufskontrolle von Diabetes. Die Angabe in mmol/mol ist dieselbe Messung in anderer Einheit.'],
+[/gluko|gluco|blutzucker/,'Aktueller Blutzuckerwert, am aussagekräftigsten nüchtern gemessen. Schwankt mit Essen, Stress und Tageszeit.'],
+[/nonhdl/,'Summe aller Cholesterinanteile außer HDL. Gilt als guter Gesamtwert für das Gefäßrisiko; der Zielwert hängt vom persönlichen Herz-Kreislauf-Risiko ab.'],
+[/ldl/,'„Schlechtes“ Cholesterin: kann sich in Gefäßwänden ablagern. Der anzustrebende Wert hängt vom persönlichen Herz-Kreislauf-Risiko ab.'],
+[/hdl/,'„Gutes“ Cholesterin: transportiert überschüssiges Cholesterin zur Leber zurück. Höhere Werte gelten als günstig.'],
+[/lipoproteina|lpa/,'Lipoprotein(a): weitgehend erblich festgelegter Blutfettwert; erhöhte Werte steigern das Gefäßrisiko. Muss meist nur einmal im Leben bestimmt werden.'],
+[/cholesterin/,'Gesamtcholesterin: Summe aller Cholesterinanteile (LDL, HDL u. a.). Für die Beurteilung sind LDL und HDL aussagekräftiger.'],
+[/triglycerid|triglyzerid/,'Blutfette, die vor allem aus der Nahrung stammen. Steigen durch Zucker, Alkohol und Übergewicht; sollten nüchtern gemessen werden.'],
+[/egfr|gfr/,'Geschätzte Filterleistung der Nieren, berechnet aus Kreatinin, Alter und Geschlecht. Je niedriger, desto geringer die Nierenfunktion; im Alter nimmt sie natürlich etwas ab.'],
+[/cystatin/,'Cystatin C: Alternative zu Kreatinin zur Beurteilung der Nierenfunktion, unabhängig von der Muskelmasse.'],
+[/kreatinin|creatinin/,'Abbauprodukt aus den Muskeln, das über die Nieren ausgeschieden wird. Steigt, wenn die Nierenfunktion nachlässt; hängt auch von der Muskelmasse ab. Achtung: Bei geänderter Messmethode sind alte und neue Werte nicht direkt vergleichbar.'],
+[/harnstoff/,'Abbauprodukt von Eiweiß, wird über die Nieren ausgeschieden. Wird von Eiweißzufuhr und Flüssigkeitshaushalt beeinflusst.'],
+[/harnsaure|harnsaeure|urat/,'Abbauprodukt von Purinen (u. a. aus Fleisch, Innereien, Alkohol). Dauerhaft hohe Werte erhöhen das Risiko für Gicht und Nierensteine.'],
+[/ggt|gammagt/,'Gamma-GT: Enzym aus Leber und Gallenwegen. Reagiert empfindlich auf Alkohol, Fettleber, Gallenstau und manche Medikamente.'],
+[/got|asat|^ast/,'GOT (ASAT): Enzym in Leber, Herz- und Skelettmuskel. Erhöht z. B. bei Leberschäden, aber auch nach Muskelbelastung.'],
+[/gpt|alat|^alt/,'GPT (ALAT): weitgehend leberspezifisches Enzym. Erhöht z. B. bei Fettleber, Leberentzündung, Alkohol oder durch Medikamente.'],
+[/alkphos|alkalischephosphatase|^ap$/,'Alkalische Phosphatase: Enzym aus Leber/Gallenwegen und Knochen. Erhöht z. B. bei Gallenstau oder vermehrtem Knochenumbau.'],
+[/bilirubin/,'Abbauprodukt des roten Blutfarbstoffs, wird über Leber und Galle ausgeschieden. Stark erhöht führt es zur Gelbfärbung; leicht erhöhte Werte sind oft harmlos (z. B. Gilbert-Meulengracht).'],
+[/lipase/,'Verdauungsenzym der Bauchspeicheldrüse. Deutlich erhöht vor allem bei Entzündung der Bauchspeicheldrüse.'],
+[/amylase/,'Verdauungsenzym aus Bauchspeicheldrüse und Speicheldrüsen. Erhöht z. B. bei Entzündung dieser Drüsen.'],
+[/alpha1glob|alpha1(?!ant)/,'Teil der Eiweiß-Elektrophorese (Auftrennung der Bluteiweiße). Die Alpha-1-Fraktion steigt u. a. bei akuten Entzündungen.'],
+[/alpha2glob|alpha2/,'Teil der Eiweiß-Elektrophorese. Die Alpha-2-Fraktion steigt u. a. bei Entzündungen und bestimmten Nierenerkrankungen.'],
+[/betaglob|beta2glob|beta1glob|^beta/,'Teil der Eiweiß-Elektrophorese. Die Beta-Fraktion enthält u. a. Transferrin (Eisentransport) und Blutfett-Transporteiweiße.'],
+[/gammaglob/,'Teil der Eiweiß-Elektrophorese. Die Gamma-Fraktion besteht vor allem aus Antikörpern (Immunglobulinen) und steigt z. B. bei chronischen Entzündungen.'],
+[/albumin/,'Wichtigstes Bluteiweiß, wird in der Leber gebildet. Spiegelt Ernährungszustand sowie Leber- und Nierenfunktion wider; in der Elektrophorese als Prozentanteil angegeben.'],
+[/gesamteiwei|gesamtprotein|eiweiss|eiweiß/,'Gesamtmenge der Eiweiße im Blut. Verändert sich z. B. bei Flüssigkeitsmangel, Leber- oder Nierenerkrankungen.'],
+[/leukozyt/,'Weiße Blutkörperchen, Teil der Immunabwehr. Erhöht meist bei Infektionen oder Entzündungen, erniedrigt z. B. bei Virusinfekten oder durch Medikamente.'],
+[/neutrophil|segmentkern|granulozyt/,'Neutrophile Granulozyten: häufigste weiße Blutkörperchen, vor allem gegen Bakterien. Steigen typischerweise bei bakteriellen Infekten.'],
+[/lymphozyt/,'Lymphozyten: weiße Blutkörperchen der spezifischen Abwehr (z. B. Antikörperbildung). Oft verändert bei Virusinfekten.'],
+[/monozyt/,'Monozyten: weiße Blutkörperchen, die als „Fresszellen“ Erreger und Zellreste beseitigen.'],
+[/eosinophil/,'Eosinophile Granulozyten: weiße Blutkörperchen, erhöht z. B. bei Allergien oder Parasiten.'],
+[/basophil/,'Basophile Granulozyten: seltene weiße Blutkörperchen, beteiligt an allergischen Reaktionen.'],
+[/erythrozyt/,'Rote Blutkörperchen: transportieren Sauerstoff. Zu wenige deuten auf eine Blutarmut hin.'],
+[/hamatokrit|haematokrit|hkt/,'Anteil der Blutzellen am Blutvolumen. Steigt z. B. bei Flüssigkeitsmangel, sinkt bei Blutarmut.'],
+[/mchc/,'MCHC: Konzentration des roten Blutfarbstoffs in den roten Blutkörperchen. Hilft, die Ursache einer Blutarmut einzuordnen.'],
+[/mch/,'MCH: Menge roten Blutfarbstoffs pro rotem Blutkörperchen. Niedrig z. B. bei Eisenmangel.'],
+[/mcv/,'MCV: durchschnittliche Größe der roten Blutkörperchen. Klein z. B. bei Eisenmangel, groß z. B. bei Vitamin-B12- oder Folsäuremangel oder Alkohol.'],
+[/rdw/,'RDW: Größenschwankung der roten Blutkörperchen. Hilft bei der Einordnung einer Blutarmut.'],
+[/hamoglobin|haemoglobin|^hb$/,'Roter Blutfarbstoff, transportiert den Sauerstoff. Zu niedrige Werte bedeuten Blutarmut (Anämie).'],
+[/thrombozyt/,'Blutplättchen: wichtig für die Blutgerinnung. Leicht erhöhte Werte kommen z. B. bei Entzündungen oder Eisenmangel vor.'],
+[/crp/,'C-reaktives Protein: Entzündungswert, steigt innerhalb von Stunden bei Infektionen und Entzündungen.'],
+[/bsg|blutsenkung/,'Blutsenkung: unspezifischer Entzündungswert, reagiert langsamer als das CRP.'],
+[/tsh/,'Steuerhormon der Hirnanhangsdrüse für die Schilddrüse. Vereinfacht: hoch bei Unterfunktion, niedrig bei Überfunktion.'],
+[/ft4|thyroxin/,'Freies T4: Schilddrüsenhormon, wird zusammen mit TSH zur Beurteilung der Schilddrüsenfunktion bestimmt.'],
+[/ft3/,'Freies T3: aktive Form des Schilddrüsenhormons, ergänzt TSH und fT4.'],
+[/natrium/,'Wichtigstes Salz im Blut, regelt den Wasserhaushalt. Verändert z. B. durch Trinkmenge, Entwässerungsmittel oder Hormonstörungen.'],
+[/kalium/,'Wichtig für Herzrhythmus, Muskeln und Nerven. Zu hohe und zu niedrige Werte können Herzrhythmusstörungen begünstigen. Falsch hoch, wenn die Blutprobe lange stand.'],
+[/calcium|kalzium/,'Wichtig für Knochen, Muskeln und Nerven. Wird über Vitamin D und Nebenschilddrüsenhormon geregelt.'],
+[/magnesium/,'Mineralstoff für Muskeln, Nerven und Herzrhythmus. Mangel kann z. B. Muskelkrämpfe begünstigen.'],
+[/phosphat/,'Mineralstoff für Knochen und Energiestoffwechsel, eng gekoppelt an Calcium und Nierenfunktion.'],
+[/chlorid/,'Salz im Blut, verhält sich meist parallel zu Natrium; Teil des Säure-Basen-Haushalts.'],
+[/ferritin/,'Eisenspeicher des Körpers. Niedrig bedeutet leere Eisenspeicher. Steigt auch bei Entzündungen, daher dann weniger aussagekräftig.'],
+[/transferrinsatt|tsat/,'Transferrinsättigung: Anteil des Eisentransporters, der mit Eisen beladen ist. Hilft bei der Beurteilung von Eisenmangel oder -überladung.'],
+[/transferrin/,'Transporteiweiß für Eisen im Blut. Steigt bei Eisenmangel.'],
+[/^eisen|serumeisen/,'Eisen im Blut. Schwankt stark im Tagesverlauf; Ferritin ist für die Eisenspeicher aussagekräftiger.'],
+[/vitamind|25oh|calcidiol/,'Speicherform von Vitamin D. Wichtig für Knochen, Muskeln und Immunsystem; im Winter oft niedriger.'],
+[/b12|cobalamin|holotc/,'Vitamin B12: wichtig für Blutbildung und Nerven. Mangel z. B. bei veganer Ernährung, Magen-Darm-Erkrankungen oder bestimmten Medikamenten.'],
+[/fols/,'Folsäure: B-Vitamin für Zellteilung und Blutbildung.'],
+[/psa/,'Prostata-spezifisches Antigen: Eiweiß der Prostata. Erhöht bei Vergrößerung, Entzündung oder Krebs der Prostata; wichtig ist vor allem der Verlauf.'],
+[/inr|quick/,'Gerinnungswert. Wird vor allem bei Einnahme bestimmter Blutverdünner (Vitamin-K-Antagonisten) regelmäßig kontrolliert.'],
+[/^ck$|creatinkinase|kreatinkinase/,'Muskelenzym. Steigt nach Sport, Muskelverletzungen und selten durch Medikamente (z. B. Statine).'],
+[/ldh/,'LDH: Enzym in fast allen Körperzellen; erhöht bei Zellschäden, z. B. in Muskeln, Leber oder Blut.'],
+[/bnp/,'NT-proBNP: wird bei Belastung des Herzens freigesetzt; dient zur Abklärung einer Herzschwäche.'],
+[/troponin/,'Herzmuskeleiweiß; steigt bei Schädigung des Herzmuskels, z. B. beim Herzinfarkt.'],
+[/testosteron/,'Männliches Geschlechtshormon; schwankt im Tagesverlauf, am besten morgens gemessen.'],
+[/cortisol/,'Stresshormon der Nebenniere; schwankt stark im Tagesverlauf.']];
+const normP=t=>String(t).toLowerCase().replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u').replace(/ß/g,'ss').replace(/\(.*?\)/g,'').replace(/[^a-z0-9]/g,'');
+function labInfo(p){const n=normP(p);const hit=LABINFO.find(([re])=>re.test(n));return hit?hit[1]:''}
+function showInfo(p){const t=labInfo(p);const own=(S.v.labInfo||{})[p]||'';
+ sheet(`<h2>${esc(p)}</h2>${t?`<p>${esc(t)}</p>`:`<p class="muted">Für diesen Wert ist keine Kurzinfo hinterlegt. Du kannst unten eine eigene Erklärung eintragen.</p>`}
+ <p class="small muted">Allgemeine Kurzinfo – ersetzt keine ärztliche Beurteilung. Referenzbereiche unterscheiden sich je nach Labor.</p>
+ ${field('own','Eigene Notiz (z. B. was der Arzt dazu gesagt hat)',own,'ta','data-nofocus="1"')}
+ <div class="acts"><button class="btn" data-act="x">Schließen</button><button class="btn pri" data-act="ok">Notiz speichern</button></div>`,async(a,f)=>{if(a!=='ok')return;S.v.labInfo=S.v.labInfo||{};const v=fv(f,'own');if(v)S.v.labInfo[p]=v;else delete S.v.labInfo[p];await save();closeSheet();toast('Notiz gespeichert')})}
+const infoBtn=p=>`<button class="ib" data-info="${esc(p)}" aria-label="Info zu ${esc(p)}">i</button>`;
+
 /* Labor */
 const flag=e=>{const v=num(e.wert),lo=num(e.refMin),hi=num(e.refMax);if(isNaN(v))return'';if(!isNaN(hi)&&v>hi)return'hi';if(!isNaN(lo)&&v<lo)return'lo';return''};
 const flagTxt=f=>f==='hi'?' ↑':f==='lo'?' ↓':'';
@@ -263,12 +343,12 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
  if(!L.length)h+=`<div class="card"><p class="muted">Noch keine Werte. Über „Import“ liest die App Laborbefunde als PDF, Excel (xlsx) oder CSV ein – du prüfst die erkannten Werte, bevor sie gespeichert werden. Alternativ mit „+ Eintragen“ von Hand.</p></div>`;
  else if(!S.labParam){const view=S.labView||'tabelle';
   h+=`<div class="chips"><button class="chip ${view==='tabelle'?'on':''}" data-v="tabelle">Tabelle</button><button class="chip ${view==='liste'?'on':''}" data-v="liste">Liste mit Verlauf</button></div>`;
-  if(view==='liste')h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e),n=L.filter(x=>x.parameter===p).length;return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${n} Wert${n>1?'e':''}</div></div>${spark(L.filter(x=>x.parameter===p))}<div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`;
+  if(view==='liste')h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e),n=L.filter(x=>x.parameter===p).length;return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)} ${infoBtn(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${n} Wert${n>1?'e':''}</div></div>${spark(L.filter(x=>x.parameter===p))}<div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`;
   else{const dates=[...new Set(L.map(e=>e.datum))].sort((a,b)=>dval(b)-dval(a));
-   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${params.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${params.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)} ${infoBtn(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
    <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve, Datum antippen, um alle Werte dieses Termins zu löschen.</p>`}}
  else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
-  h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)}</h2><div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
+  h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)} ${infoBtn(S.labParam)}</h2>${labInfo(S.labParam)?`<p class="small" style="margin:0 0 6px">${esc(labInfo(S.labParam))}</p>`:''}${(S.v.labInfo||{})[S.labParam]?`<p class="small" style="margin:0 0 6px"><b>Eigene Notiz:</b> ${esc(S.v.labInfo[S.labParam])}</p>`:''}<div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
   <div class="card">${es.map(e=>{const f=flag(e);return`<div class="li" data-id="${esc(e.id)}"><div class="grow"><h3>${fmtD(e.datum)}</h3>${e.notiz?`<div class="small muted">${esc(e.notiz)}</div>`:''}</div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
  $('#view').innerHTML=h;
  $('#bAdd').onclick=()=>labForm();
@@ -276,6 +356,7 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
  document.querySelectorAll('.li[data-p],tr[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain();scrollTo(0,0)});
  document.querySelectorAll('.chip[data-v]').forEach(c=>c.onclick=()=>{S.labView=c.dataset.v;renderMain()});
  document.querySelectorAll('th.dh').forEach(t=>t.onclick=()=>wipeDate(t.dataset.d));
+ document.querySelectorAll('.ib').forEach(b=>b.onclick=e=>{e.stopPropagation();showInfo(b.dataset.info)});
  document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
  if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));draw();new ResizeObserver(draw).observe(svg)}}
 function spark(es){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);if(pts.length<2)return'<span style="width:72px;flex:none"></span>';
@@ -283,7 +364,7 @@ function spark(es){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)
  return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="flex:none" aria-hidden="true"><polyline fill="none" stroke="var(--mut)" stroke-width="1.5" points="${pts.map(p=>X(p.t)+','+Y(p.y)).join(' ')}"/><circle cx="${X(l.t)}" cy="${Y(l.y)}" r="3" fill="${l.f?'var(--acc)':'var(--ink)'}"/></svg>`}
 function renameParam(){const old=S.labParam;const others=[...new Set(S.v.labor.map(x=>x.parameter))].filter(x=>x!==old);
  sheet(`<h2>„${esc(old)}“ umbenennen</h2><p class="small muted">Gibst du den Namen eines vorhandenen Werts ein, werden beide zu einer Verlaufskurve zusammengeführt – z. B. „Creatinin (enzymatisch)“ und „Kreatinin“.</p>${field('nn','Neuer Name',old,'text','list="renlist" autocomplete="off"')}<datalist id="renlist">${others.map(k=>`<option value="${esc(k)}">`).join('')}</datalist><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f)=>{if(a!=='ok')return;const nn=fv(f,'nn');if(!nn||nn===old)return closeSheet();
-  S.v.labor.forEach(x=>{if(x.parameter===old)x.parameter=nn});await save();S.labParam=nn;closeSheet();toast(others.includes(nn)?'Zusammengeführt':'Umbenannt');renderMain()})}
+  S.v.labor.forEach(x=>{if(x.parameter===old)x.parameter=nn});if(S.v.labInfo&&S.v.labInfo[old]){S.v.labInfo[nn]=S.v.labInfo[nn]?S.v.labInfo[nn]+'\n'+S.v.labInfo[old]:S.v.labInfo[old];delete S.v.labInfo[old]}await save();S.labParam=nn;closeSheet();toast(others.includes(nn)?'Zusammengeführt':'Umbenannt');renderMain()})}
 function labForm(e,keepDate){const isNew=!e;e=e||{datum:keepDate||today(),parameter:S.labParam||''};const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];
  const f=sheet(`<h2>${isNew?'Laborwert eintragen':'Laborwert ändern'}</h2>${field('datum','Datum',e.datum,'date')}${field('parameter','Wert (z. B. HbA1c)',e.parameter,'text','list="lablist" autocomplete="off"')}<datalist id="lablist">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
  <div class="row"><div class="grow">${field('wert','Ergebnis',e.wert||'','text','inputmode="decimal"')}</div><div class="grow">${field('einheit','Einheit',e.einheit||'')}</div></div>
