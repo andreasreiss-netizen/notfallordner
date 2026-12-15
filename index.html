@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Notfallordner">
+<meta name="theme-color" content="#f4f1ec">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Notfallordner</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f1ec,#151413);--panel:light-dark(#fff,#211f1d);--ink:light-dark(#1b1a18,#f1eee9);--mut:light-dark(#6b665e,#a39d94);--line:light-dark(#e2ddd5,#34312d);--acc:#c8371e;--acc2:light-dark(#fbe9e5,#3a1f19);--ok:light-dark(#2e6b3f,#7cc08f);--warn:light-dark(#a8540b,#f0a35c)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overflow-x:clip}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);min-height:100vh}
+h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:22px;margin:0 0 8px}h3{font-size:17px;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+textarea{min-height:76px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+.btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.dang{color:var(--acc)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1}
+.muted{color:var(--mut)}.small{font-size:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}
+.wrap{max-width:720px;margin:0 auto;padding:16px}
+.hint{background:var(--acc2);border-radius:12px;padding:12px 14px;font-size:14px;margin:0 0 12px}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin:0 0 12px}
+.chips .chip{flex:none}
+.badge{font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--line)}
+.badge.ok{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.badge.no{background:var(--acc2);color:var(--acc)}
+.hi{color:var(--acc);font-weight:700}.lo{color:var(--warn);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.top .t{flex:1;font-weight:700;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{border:0;background:none;padding:8px 0 6px;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:52px;cursor:pointer}
+.tabs button.on{color:var(--acc);font-weight:700}
+.tabs svg{width:24px;height:24px}
+.main{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.prof{display:flex;align-items:center;gap:12px;cursor:pointer}
+.av{width:44px;height:44px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:700;font-size:18px;flex:none}
+.hero{padding:28px 16px 8px;max-width:720px;margin:0 auto}
+.cross{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center;margin-bottom:16px}
+dl.nf{margin:0}dl.nf dt{font-size:13px;color:var(--mut);margin-top:12px}dl.nf dd{margin:2px 0 0;font-size:18px;white-space:pre-wrap}
+dl.nf dd.big{font-size:22px;font-weight:700}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.li:first-child{border-top:0}
+.li .v{text-align:end;white-space:nowrap}
+svg.ch{width:100%;height:180px;display:block}
+.ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
+.sh{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+.sh .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.sh .acts .btn{flex:1}
+.viewer{position:fixed;inset:0;z-index:30;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.viewer .vb{display:flex;gap:8px;padding:8px;align-items:center;color:#fff}
+.viewer .vc{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#222}
+.viewer img{max-width:100%;display:block;margin:0 auto}
+.viewer iframe{width:100%;height:100%;border:0;background:#fff}
+.imp{border-top:1px solid var(--line);padding:10px 0;display:grid;grid-template-columns:32px minmax(0,1fr);gap:6px 8px;align-items:center}
+.imp input[type=checkbox]{width:24px;height:24px;accent-color:var(--acc)}
+.imp .g{grid-column:2;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.imp .g input,.imp .n{padding:8px;font-size:16px}
+.imp.off{opacity:.45}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90vw}
+</style>
+<div id="app"></div>
+
+<script>
+{
+/* ---------- Hilfen ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
+const te=new TextEncoder(),td=new TextDecoder();
+const num=v=>parseFloat(String(v??'').replace(',','.').trim());
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const fmtD=s=>{if(!s)return'';const [y,m,d]=s.split('-');return d?`${d}.${m}.${y}`:s};
+const dval=s=>{const [y,m,d]=(s||'').split('-').map(Number);return y?new Date(y,(m||1)-1,d||1).getTime():0};
+let toastT;
+function toast(msg){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.appendChild(t)}t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,2800)}
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+function unb64(s){const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+
+/* ---------- Speicher (IndexedDB, nur auf diesem Gerät) ---------- */
+let dbp;
+function db(){return dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open('notfallordner',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('profiles',{keyPath:'id'});d.createObjectStore('files',{keyPath:'id'}).createIndex('profileId','profileId')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const st=async(n,m='readonly')=>(await db()).transaction(n,m).objectStore(n);
+const getAll=async n=>rq((await st(n)).getAll());
+const get=async(n,k)=>rq((await st(n)).get(k));
+const put=async(n,v)=>rq((await st(n,'readwrite')).put(v));
+const del=async(n,k)=>rq((await st(n,'readwrite')).delete(k));
+const filesOf=async pid=>rq((await st('files')).index('profileId').getAll(pid));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+/* ---------- Verschlüsselung: PBKDF2 + AES-256-GCM ---------- */
+const ITER=310000;
+async function deriveKey(pw,salt){const base=await crypto.subtle.importKey('raw',te.encode(pw),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:ITER,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+async function enc(key,buf){const iv=crypto.getRandomValues(new Uint8Array(12));const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,buf);return{iv,ct}}
+const dec=(key,iv,ct)=>crypto.subtle.decrypt({name:'AES-GCM',iv},key,ct);
+
+/* ---------- Datenmodell ---------- */
+const VORSORGE=['Patientenverfügung','Vorsorgevollmacht','Betreuungsverfügung','Testament','Organspendeausweis'];
+const DOCKAT=['Gesundheit','Labor','Recht','Versicherung','Sonstiges'];
+const LABOR=['Hämoglobin','Leukozyten','Thrombozyten','Erythrozyten','CRP','Glukose nüchtern','HbA1c','Cholesterin gesamt','LDL','HDL','Triglyceride','Kreatinin','eGFR','Harnstoff','Harnsäure','GOT (AST)','GPT (ALT)','Gamma-GT','Bilirubin','TSH','fT3','fT4','Ferritin','Vitamin D','Vitamin B12','Natrium','Kalium','Calcium','PSA','INR','Blutdruck sys','Blutdruck dia','Gewicht'];
+const NF=[['name','Name'],['geburtsdatum','Geburtsdatum','date'],['blutgruppe','Blutgruppe'],['allergien','Allergien / Unverträglichkeiten','ta'],['medikamente','Medikamente (mit Dosierung)','ta'],['diagnosen','Diagnosen / Vorerkrankungen','ta'],['hausarzt','Hausarzt (Name, Telefon)','ta'],['kontakte','Notfallkontakte (Name, Telefon)','ta'],['hinweise','Weitere Hinweise (Implantate, Schrittmacher …)','ta']];
+const emptyVault=name=>({notfall:{name},labor:[],docs:[],vorsorge:VORSORGE.map(art=>({id:uid(),art}))});
+
+const S={pid:null,key:null,v:null,tab:'notfall',labParam:null,docKat:'Alle',last:Date.now()};
+
+async function createProfile(name,pw){const salt=crypto.getRandomValues(new Uint8Array(16));const key=await deriveKey(pw,salt);const id=uid();const v=emptyVault(name);const{iv,ct}=await enc(key,te.encode(JSON.stringify(v)));await put('profiles',{id,name,salt,iv,ct,updated:Date.now()});Object.assign(S,{pid:id,key,v,tab:'notfall'})}
+async function unlock(id,pw){const p=await get('profiles',id);const key=await deriveKey(pw,p.salt);try{const v=JSON.parse(td.decode(await dec(key,p.iv,p.ct)));Object.assign(S,{pid:id,key,v,tab:'notfall',labParam:null,docKat:'Alle',last:Date.now()});return true}catch(e){return false}}
+async function save(){const{iv,ct}=await enc(S.key,te.encode(JSON.stringify(S.v)));const p=await get('profiles',S.pid);Object.assign(p,{iv,ct,updated:Date.now(),name:(S.v.notfall.name||p.name).trim()});await put('profiles',p)}
+function lock(){Object.assign(S,{pid:null,key:null,v:null});closeSheet();closeViewer();renderProfiles()}
+
+/* ---------- Dateien (verschlüsselt, getrennt gespeichert) ---------- */
+async function shrink(file){try{const bmp=await createImageBitmap(file);const sc=Math.min(1,2200/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.85));return b?b.arrayBuffer():null}catch(e){return null}}
+async function addFile(file){let buf=await file.arrayBuffer(),type=file.type||'application/octet-stream',name=file.name||'Datei';if(type.startsWith('image/')&&!/gif|svg/.test(type)){const r=await shrink(file);if(r&&r.byteLength<buf.byteLength){buf=r;type='image/jpeg';name=name.replace(/\.\w+$/,'')+'.jpg'}}const{iv,ct}=await enc(S.key,buf);const id=uid();await put('files',{id,profileId:S.pid,iv,ct});return{fileId:id,fileName:name,fileType:type}}
+async function openFile(o){const f=await get('files',o.fileId);if(!f)return toast('Datei nicht gefunden');const blob=new Blob([await dec(S.key,f.iv,f.ct)],{type:o.fileType});showViewer(blob,o.fileName,o.fileType)}
+let vURL;
+function showViewer(blob,name,type){closeViewer();vURL=URL.createObjectURL(blob);const v=document.createElement('div');v.className='viewer';
+ const body=type.startsWith('image/')?`<img src="${vURL}" alt="">`:type==='application/pdf'?`<iframe src="${vURL}" title="Dokument"></iframe>`:`<p style="color:#fff;padding:16px">Vorschau nicht möglich – über „Öffnen in …“ ansehen.</p>`;
+ v.innerHTML=`<div class="vb"><button class="btn sm" data-a="close">Schließen</button><span class="grow small" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(name)}</span><button class="btn sm" data-a="share">Öffnen in …</button></div><div class="vc">${body}</div>`;
+ v.onclick=async e=>{const a=e.target.dataset.a;if(a==='close')closeViewer();if(a==='share')shareFile(new File([blob],name,{type}))};document.body.appendChild(v)}
+function closeViewer(){const v=$('.viewer');if(v)v.remove();if(vURL){URL.revokeObjectURL(vURL);vURL=null}}
+async function shareFile(file){if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file]});return}catch(e){if(e.name==='AbortError')return}}const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+
+/* ---------- Dialoge ---------- */
+function closeSheet(){const o=$('.ov');if(o)o.remove()}
+function sheet(html,onAct){closeSheet();const o=document.createElement('div');o.className='ov';o.innerHTML=`<form class="sh" novalidate>${html}</form>`;
+ o.addEventListener('click',e=>{if(e.target===o){onAct('x',o.querySelector('form'),o);closeSheet();return}const b=e.target.closest('[data-act]');if(b){if(b.dataset.act==='x')closeSheet();e.preventDefault();onAct(b.dataset.act,o.querySelector('form'),b)}});
+ o.querySelector('form').addEventListener('submit',e=>{e.preventDefault();const p=o.querySelector('[data-act].pri');if(p)onAct(p.dataset.act,o.querySelector('form'),p)});
+ document.body.appendChild(o);const f=o.querySelector('input:not([type=file]),textarea');if(f&&!f.dataset.nofocus)setTimeout(()=>f.focus(),50);return o.querySelector('form')}
+function ask(text,yes='Ja',no='Abbrechen'){return new Promise(res=>{sheet(`<h2>${esc(text)}</h2><div class="acts"><button class="btn" data-act="no">${esc(no)}</button><button class="btn pri" data-act="yes">${esc(yes)}</button></div>`,a=>{closeSheet();res(a==='yes')})})}
+const fv=(f,n)=>(f.elements[n]?.value??'').trim();
+const field=(n,l,val='',type='text',extra='')=>`<label for="f_${n}">${esc(l)}</label>`+(type==='ta'?`<textarea id="f_${n}" name="${n}" ${extra}>${esc(val)}</textarea>`:`<input id="f_${n}" name="${n}" type="${type}" value="${esc(val)}" ${extra}>`);
+const fileField=(cur)=>`<label for="f_file">Datei (Foto oder PDF)${cur?` – aktuell: ${esc(cur)}`:''}</label><input id="f_file" name="file" type="file" accept="image/*,application/pdf" data-nofocus="1">`;
+
+/* ---------- Profilauswahl ---------- */
+async function renderProfiles(){
+ const ps=(await getAll('profiles')).sort((a,b)=>a.name.localeCompare(b.name));
+ $('#app').innerHTML=`<div class="hero"><div class="cross"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M11 3h8v8h8v8h-8v8h-8v-8H3v-8h8z" fill="#fff"/></svg></div><h1>Notfallordner</h1><p class="muted">Gesundheit, Laborwerte und Vorsorge an einem Ort. Alles bleibt verschlüsselt auf diesem iPhone.</p></div>
+ <div class="wrap">${ps.length?ps.map(p=>`<div class="card prof" data-id="${esc(p.id)}"><div class="av">${esc((p.name[0]||'?').toUpperCase())}</div><div class="grow"><h3>${esc(p.name)}</h3><div class="small muted">Stand ${new Date(p.updated).toLocaleDateString('de-DE')}</div></div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>`).join(''):`<div class="card"><h3>Noch kein Profil</h3><p class="muted small">Leg ein Profil für dich an. Für deine Frau entweder ein zweites Profil hier oder auf ihrem iPhone anlegen und per Backup austauschen.</p></div>`}
+ <div class="row"><button class="btn pri grow" id="bNew">+ Profil anlegen</button></div>
+ <h2 style="margin-top:28px">Austausch & Sicherung</h2>
+ <p class="small muted">Das Backup enthält alle Profile, bleibt verschlüsselt und kann ohne Passwort weitergegeben werden – per AirDrop ans andere iPhone oder in die Dateien-App / auf die NAS.</p>
+ <div class="row"><button class="btn grow" id="bExp">Backup teilen</button><button class="btn grow" id="bImp">Backup importieren</button></div>
+ <input type="file" id="impF" accept=".json,application/json" hidden>
+ <p class="small muted" style="margin-top:24px">Kein Passwort-Reset möglich: Wer das Passwort vergisst, kommt nicht mehr an die Daten. Passwörter zusätzlich auf Papier im echten Notfallordner aufbewahren.</p></div>`;
+ document.querySelectorAll('.prof').forEach(el=>el.onclick=()=>askPw(el.dataset.id,ps.find(p=>p.id===el.dataset.id).name));
+ $('#bNew').onclick=newProfile;$('#bExp').onclick=exportAll;
+ $('#bImp').onclick=()=>$('#impF').click();$('#impF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
+}
+function askPw(id,name){sheet(`<h2>${esc(name)}</h2>${field('pw','Passwort','','password','autocomplete="current-password"')}<p class="small hi" id="err" hidden>Falsches Passwort.</p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Öffnen</button></div>`,async(a,f,b)=>{if(a==='x')return closeSheet();b.disabled=true;b.textContent='Prüfe …';const ok=await unlock(id,fv(f,'pw'));if(ok){closeSheet();renderMain()}else{b.disabled=false;b.textContent='Öffnen';f.querySelector('#err').hidden=false}})}
+function newProfile(){sheet(`<h2>Neues Profil</h2>${field('name','Name')}${field('pw','Passwort (mind. 8 Zeichen)','','password','autocomplete="new-password"')}${field('pw2','Passwort wiederholen','','password','autocomplete="new-password"')}<p class="small muted">Damit ihr gegenseitig Zugriff habt, muss der Partner dieses Passwort kennen.</p><p class="small hi" id="err"></p><div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Anlegen</button></div>`,async(a,f,b)=>{if(a==='x')return closeSheet();const n=fv(f,'name'),p=f.elements.pw.value,p2=f.elements.pw2.value,er=f.querySelector('#err');if(!n)return er.textContent='Bitte einen Namen eingeben.';if(p.length<8)return er.textContent='Das Passwort braucht mindestens 8 Zeichen.';if(p!==p2)return er.textContent='Die Passwörter stimmen nicht überein.';b.disabled=true;b.textContent='Lege an …';await createProfile(n,p);closeSheet();renderMain()})}
+
+/* ---------- Backup ---------- */
+async function exportAll(){const ps=await getAll('profiles');if(!ps.length)return toast('Noch nichts zu sichern');const fs=await getAll('files');
+ const data={format:'notfallordner',version:1,exported:Date.now(),profiles:ps.map(p=>({id:p.id,name:p.name,updated:p.updated,salt:b64(p.salt),iv:b64(p.iv),ct:b64(p.ct)})),files:fs.map(f=>({id:f.id,profileId:f.profileId,iv:b64(f.iv),ct:b64(f.ct)}))};
+ await shareFile(new File([JSON.stringify(data)],`Notfallordner-Backup-${today()}.json`,{type:'application/json'}))}
+async function importFile(file){let d;try{d=JSON.parse(await file.text())}catch(e){return toast('Keine gültige Backup-Datei')}if(d.format!=='notfallordner'||!Array.isArray(d.profiles))return toast('Keine gültige Backup-Datei');
+ let n=0;for(const p of d.profiles){const loc=await get('profiles',p.id);if(loc&&loc.updated===p.updated)continue;
+  if(loc&&loc.updated>p.updated&&!(await ask(`„${loc.name}“ ist auf diesem iPhone neuer als im Backup. Trotzdem mit dem älteren Stand überschreiben?`,'Überschreiben','Behalten')))continue;
+  for(const f of await filesOf(p.id))await del('files',f.id);
+  await put('profiles',{id:p.id,name:p.name,updated:p.updated,salt:unb64(p.salt),iv:unb64(p.iv),ct:unb64(p.ct).buffer});
+  for(const f of(d.files||[]).filter(f=>f.profileId===p.id))await put('files',{id:f.id,profileId:f.profileId,iv:unb64(f.iv),ct:unb64(f.ct).buffer});n++}
+ toast(n?`${n} Profil${n>1?'e':''} übernommen`:'Alles war schon aktuell');renderProfiles()}
+
+/* ---------- Hauptansicht ---------- */
+const ICONS={notfall:'<path d="M12 21s-7-4.5-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/><path d="M12 10v5M9.5 12.5h5"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7 15h10"/>',docs:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',vorsorge:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'};
+const TABS=[['notfall','Notfall'],['labor','Labor'],['docs','Dokumente'],['vorsorge','Vorsorge']];
+function renderMain(){if(!S.v)return renderProfiles();
+ $('#app').innerHTML=`<div class="top"><div class="av" style="width:34px;height:34px;font-size:15px">${esc((S.v.notfall.name||'?')[0].toUpperCase())}</div><div class="t">${esc(S.v.notfall.name||'Profil')}</div><button class="btn sm" id="bLock">Sperren</button></div><div class="main"><div class="wrap" id="view"></div></div>
+ <nav class="tabs">${TABS.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('')}</nav>`;
+ $('#bLock').onclick=lock;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderMain();scrollTo(0,0)});
+ ({notfall:vNotfall,labor:vLabor,docs:vDocs,vorsorge:vVorsorge})[S.tab]()}
+
+/* Notfall */
+function vNotfall(){const n=S.v.notfall;const has=NF.slice(1).some(([k])=>n[k]);
+ $('#view').innerHTML=`<div class="hint">Tipp: Allergien, Medikamente und Notfallkontakte zusätzlich in den <b>Notfallpass der Health-App</b> eintragen – der ist ohne Entsperren erreichbar.</div>
+ <div class="card"><div class="row"><h2 class="grow">Notfalldaten</h2><button class="btn sm" id="bEd">Bearbeiten</button></div>
+ ${has?`<dl class="nf">${NF.filter(([k])=>n[k]).map(([k,l,t])=>`<dt>${esc(l)}</dt><dd class="${k==='name'||k==='blutgruppe'||k==='allergien'?'big':''}">${esc(t==='date'?fmtD(n[k]):n[k])}</dd>`).join('')}</dl>`:`<p class="muted">Noch leer. Trag hier ein, was Ärzte im Notfall sofort wissen müssen.</p>`}</div>
+ <p class="small muted">Diese Seite kannst du im Ernstfall direkt dem Rettungsdienst zeigen.</p>`;
+ $('#bEd').onclick=()=>sheet(`<h2>Notfalldaten</h2>${NF.map(([k,l,t])=>field(k,l,n[k]||'',t||'text')).join('')}<div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f)=>{if(a==='ok'){NF.forEach(([k])=>n[k]=fv(f,k));await save();toast('Gespeichert')}closeSheet();renderMain()})}
+
+/* Labor */
+const flag=e=>{const v=num(e.wert),lo=num(e.refMin),hi=num(e.refMax);if(isNaN(v))return'';if(!isNaN(hi)&&v>hi)return'hi';if(!isNaN(lo)&&v<lo)return'lo';return''};
+const flagTxt=f=>f==='hi'?' ↑':f==='lo'?' ↓':'';
+const refTxt=e=>e.refMin||e.refMax?`Ref. ${e.refMin||'–'} bis ${e.refMax||'–'}`:'';
+function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.parameter))].sort((a,b)=>a.localeCompare(b,'de'));
+ if(S.labParam&&!params.includes(S.labParam))S.labParam=null;
+ const latest=p=>L.filter(e=>e.parameter===p).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];
+ let h=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Laborwerte</h2><button class="btn sm" id="bImp">Import</button><button class="btn pri sm" id="bAdd">+ Eintragen</button></div><input type="file" id="labF" accept=".pdf,.xlsx,.csv,.txt,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>`;
+ if(!L.length)h+=`<div class="card"><p class="muted">Noch keine Werte. Über „Import“ liest die App Laborbefunde als PDF, Excel (xlsx) oder CSV ein – du prüfst die erkannten Werte, bevor sie gespeichert werden. Alternativ mit „+ Eintragen“ von Hand.</p></div>`;
+ else if(!S.labParam){h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e);return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${L.filter(x=>x.parameter===p).length} Wert(e)</div></div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
+ else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
+  h+=`<button class="btn sm" id="bBack" style="margin-bottom:12px">‹ Alle Werte</button><div class="card"><h2>${esc(S.labParam)}</h2><div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
+  <div class="card">${es.map(e=>{const f=flag(e);return`<div class="li" data-id="${esc(e.id)}"><div class="grow"><h3>${fmtD(e.datum)}</h3>${e.notiz?`<div class="small muted">${esc(e.notiz)}</div>`:''}</div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
+ $('#view').innerHTML=h;
+ $('#bAdd').onclick=()=>labForm();
+ $('#bImp').onclick=()=>$('#labF').click();$('#labF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)labImport(f)};
+ document.querySelectorAll('.li[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain()});
+ document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
+ if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam));draw();new ResizeObserver(draw).observe(svg)}}
+function labForm(e,keepDate){const isNew=!e;e=e||{datum:keepDate||today(),parameter:S.labParam||''};const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];
+ const f=sheet(`<h2>${isNew?'Laborwert eintragen':'Laborwert ändern'}</h2>${field('datum','Datum',e.datum,'date')}${field('parameter','Wert (z. B. HbA1c)',e.parameter,'text','list="lablist" autocomplete="off"')}<datalist id="lablist">${known.map(k=>`<option value="${esc(k)}">`).join('')}</datalist>
+ <div class="row"><div class="grow">${field('wert','Ergebnis',e.wert||'','text','inputmode="decimal"')}</div><div class="grow">${field('einheit','Einheit',e.einheit||'')}</div></div>
+ <div class="row"><div class="grow">${field('refMin','Referenz von',e.refMin||'','text','inputmode="decimal"')}</div><div class="grow">${field('refMax','Referenz bis',e.refMax||'','text','inputmode="decimal"')}</div></div>${field('notiz','Notiz',e.notiz||'')}
+ <p class="small hi" id="err"></p><div class="acts">${isNew?`<button class="btn" data-act="next">Speichern & nächster</button>`:`<button class="btn dang" data-act="del">Löschen</button>`}<button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f)=>{
+  if(a==='x')return;
+  if(a==='del'){if(await ask('Diesen Wert löschen?','Löschen')){S.v.labor=S.v.labor.filter(x=>x.id!==e.id);await save()}return renderMain()}
+  const r={id:e.id||uid(),datum:fv(f,'datum'),parameter:fv(f,'parameter'),wert:fv(f,'wert'),einheit:fv(f,'einheit'),refMin:fv(f,'refMin'),refMax:fv(f,'refMax'),notiz:fv(f,'notiz')};
+  if(!r.parameter||!r.wert)return f.querySelector('#err').textContent='Bitte Wert und Ergebnis eintragen.';
+  if(isNew)S.v.labor.push(r);else Object.assign(e,r);await save();
+  if(a==='next'){toast(`${r.parameter} gespeichert`);renderMain();labForm(null,r.datum)}else{closeSheet();renderMain()}});
+ f.elements.parameter.addEventListener('change',()=>{const p=fv(f,'parameter');const prev=S.v.labor.filter(x=>x.parameter===p).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];if(prev){['einheit','refMin','refMax'].forEach(k=>{if(!fv(f,k))f.elements[k].value=prev[k]||''})}})}
+function drawChart(svg,entries){const W=svg.clientWidth||320,H=180,P={l:44,r:12,t:12,b:26};const pts=entries.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);
+ if(pts.length<2){svg.outerHTML='<p class="muted small" id="chart">Für eine Verlaufskurve braucht es mindestens zwei Zahlenwerte.</p>';return}
+ const e0=entries[0],rlo=num(e0.refMin),rhi=num(e0.refMax);let ys=pts.map(p=>p.y);if(!isNaN(rlo))ys.push(rlo);if(!isNaN(rhi))ys.push(rhi);let lo=Math.min(...ys),hi=Math.max(...ys);if(lo===hi){lo-=1;hi+=1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
+ const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>P.l+(W-P.l-P.r)*(t1>t0?(t-t0)/(t1-t0):.5),Y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));const fmt=v=>(Math.abs(v)>=100?Math.round(v):+v.toFixed(1)).toLocaleString('de-DE');
+ let s='';if(!isNaN(rlo)||!isNaN(rhi)){const a=Y(isNaN(rhi)?hi:rhi),b=Y(isNaN(rlo)?lo:rlo);s+=`<rect x="${P.l}" y="${a}" width="${W-P.l-P.r}" height="${Math.max(0,b-a)}" fill="var(--ok)" opacity=".12"/>`}
+ [lo+pd,(lo+hi)/2,hi-pd].forEach(v=>s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(v)}</text>`);
+ s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${pts.map(p=>`${X(p.t)},${Y(p.y)}`).join(' ')}"/>`;
+ s+=pts.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="4.5" fill="${p.f?'var(--acc)':'var(--ink)'}"/>`).join('');
+ const dl=t=>new Date(t).toLocaleDateString('de-DE',{month:'2-digit',year:'2-digit'});s+=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--mut)">${dl(t0)}</text><text x="${W-P.r}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mut)">${dl(t1)}</text>`;
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
+
+/* Dokumente */
+function vDocs(){const D=S.v.docs.slice().sort((a,b)=>dval(b.datum)-dval(a.datum));const list=S.docKat==='Alle'?D:D.filter(d=>d.kategorie===S.docKat);
+ $('#view').innerHTML=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Dokumente</h2><button class="btn pri sm" id="bAdd">+ Dokument</button></div>
+ <div class="chips">${['Alle',...DOCKAT].map(k=>`<button class="chip ${S.docKat===k?'on':''}" data-k="${k}">${k}</button>`).join('')}</div>
+ ${list.length?`<div class="card">${list.map(d=>`<div class="li" data-id="${esc(d.id)}"><div class="grow"><h3>${esc(d.titel)}</h3><div class="small muted">${esc(d.kategorie)}${d.datum?' · '+fmtD(d.datum):''}${d.fileId?' · mit Datei':''}</div></div></div>`).join('')}</div>`:`<div class="card"><p class="muted">Noch keine Dokumente${S.docKat!=='Alle'?' in dieser Kategorie':''}. Arztbriefe, Befunde, Impfpass, Verträge oder Versicherungsscheine einfach abfotografieren oder als PDF hinzufügen.</p></div>`}`;
+ document.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{S.docKat=c.dataset.k;renderMain()});
+ $('#bAdd').onclick=()=>docForm();document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>docForm(S.v.docs.find(d=>d.id===el.dataset.id)))}
+function docForm(d){const isNew=!d;d=d||{datum:today(),kategorie:S.docKat!=='Alle'?S.docKat:'Gesundheit'};
+ sheet(`<h2>${isNew?'Neues Dokument':esc(d.titel)}</h2>${d.fileId?`<button class="btn pri" data-act="view" style="width:100%">Dokument ansehen</button>`:''}${field('titel','Titel',d.titel||'')}<label for="f_kat">Kategorie</label><select id="f_kat" name="kategorie">${DOCKAT.map(k=>`<option ${k===d.kategorie?'selected':''}>${k}</option>`).join('')}</select>${field('datum','Datum',d.datum||'','date')}${field('notiz','Notiz','' +(d.notiz||''),'ta')}${fileField(d.fileName)}
+ <p class="small hi" id="err"></p><div class="acts">${isNew?'':`<button class="btn dang" data-act="del">Löschen</button>`}<button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f,b)=>{
+  if(a==='x')return closeSheet();if(a==='view')return openFile(d);
+  if(a==='del'){if(await ask(`„${d.titel}“ löschen?`,'Löschen')){if(d.fileId)await del('files',d.fileId);S.v.docs=S.v.docs.filter(x=>x.id!==d.id);await save()}return renderMain()}
+  const t=fv(f,'titel');if(!t)return f.querySelector('#err').textContent='Bitte einen Titel eingeben.';b.disabled=true;b.textContent='Speichere …';
+  const file=f.elements.file.files[0];const r={id:d.id||uid(),titel:t,kategorie:fv(f,'kategorie'),datum:fv(f,'datum'),notiz:fv(f,'notiz'),fileId:d.fileId,fileName:d.fileName,fileType:d.fileType};
+  if(file){if(d.fileId)await del('files',d.fileId);Object.assign(r,await addFile(file))}
+  if(isNew)S.v.docs.push(r);else Object.assign(d,r);await save();closeSheet();toast('Gespeichert');renderMain()})}
+
+/* Vorsorge */
+function vVorsorge(){const V=S.v.vorsorge;
+ $('#view').innerHTML=`<h2>Vorsorge</h2><div class="hint">Im Ernstfall zählt das unterschriebene Original. Hier steht, <b>wo</b> es liegt, und eine Kopie zum Nachlesen.</div>
+ ${V.map(x=>`<div class="card"><div class="row"><h3 class="grow">${esc(x.art)}</h3>${x.vorhanden==='ja'?'<span class="badge ok">vorhanden</span>':x.vorhanden==='nein'?'<span class="badge no">fehlt</span>':'<span class="badge">offen</span>'}</div>
+ ${x.datum||x.ablageort||x.person||x.notiz?`<dl class="nf">${x.datum?`<dt>Erstellt / unterschrieben</dt><dd>${fmtD(x.datum)}</dd>`:''}${x.ablageort?`<dt>Original liegt</dt><dd>${esc(x.ablageort)}</dd>`:''}${x.person?`<dt>Bevollmächtigt / Ansprechpartner</dt><dd>${esc(x.person)}</dd>`:''}${x.notiz?`<dt>Notiz</dt><dd>${esc(x.notiz)}</dd>`:''}</dl>`:''}
+ <div class="row" style="margin-top:12px">${x.fileId?`<button class="btn sm" data-view="${esc(x.id)}">Kopie ansehen</button>`:''}<button class="btn sm" data-ed="${esc(x.id)}">Bearbeiten</button></div></div>`).join('')}
+ <button class="btn" id="bAdd" style="width:100%">+ Weiteres Vorsorge-Dokument</button>`;
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openFile(V.find(x=>x.id===b.dataset.view)));
+ document.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>vsForm(V.find(x=>x.id===b.dataset.ed)));
+ $('#bAdd').onclick=()=>vsForm(null)}
+function vsForm(x){const isNew=!x;x=x||{art:''};const std=VORSORGE.includes(x.art);
+ sheet(`<h2>${isNew?'Weiteres Dokument':esc(x.art)}</h2>${std?'':field('art','Bezeichnung',x.art)}<label for="f_vh">Status</label><select id="f_vh" name="vorhanden"><option value="">offen</option><option value="ja" ${x.vorhanden==='ja'?'selected':''}>vorhanden</option><option value="nein" ${x.vorhanden==='nein'?'selected':''}>fehlt noch</option></select>
+ ${field('datum','Erstellt / unterschrieben am',x.datum||'','date')}${field('ablageort','Wo liegt das Original?',x.ablageort||'','text','placeholder="z. B. Ordner im Arbeitszimmer, Notar …"')}${field('person','Bevollmächtigt / Ansprechpartner',x.person||'')}${field('notiz','Notiz',x.notiz||'','ta')}${fileField(x.fileName)}
+ <p class="small hi" id="err"></p><div class="acts">${!isNew&&!std?'<button class="btn dang" data-act="del">Löschen</button>':''}<button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f,b)=>{
+  if(a==='x')return closeSheet();
+  if(a==='del'){if(await ask(`„${x.art}“ löschen?`,'Löschen')){if(x.fileId)await del('files',x.fileId);S.v.vorsorge=S.v.vorsorge.filter(y=>y.id!==x.id);await save()}return renderMain()}
+  const art=std?x.art:fv(f,'art');if(!art)return f.querySelector('#err').textContent='Bitte eine Bezeichnung eingeben.';b.disabled=true;b.textContent='Speichere …';
+  const r={id:x.id||uid(),art,vorhanden:fv(f,'vorhanden'),datum:fv(f,'datum'),ablageort:fv(f,'ablageort'),person:fv(f,'person'),notiz:fv(f,'notiz'),fileId:x.fileId,fileName:x.fileName,fileType:x.fileType};
+  const file=f.elements.file.files[0];if(file){if(x.fileId)await del('files',x.fileId);Object.assign(r,await addFile(file))}
+  if(isNew)S.v.vorsorge.push(r);else Object.assign(x,r);await save();closeSheet();toast('Gespeichert');renderMain()})}
+
+/* ---------- Labor-Import: PDF, XLSX, CSV (alles lokal) ---------- */
+const NUMRE=/^[<>≤≥]?\d+(?:[.,]\d+)?$/;
+const FLAGRE=/^(?:[HLhl+*↑↓]{1,3}|-{1,3}|hoch|niedrig|erhöht|erniedrigt|pathol\.?|path\.?)$/i;
+const SKIP=/(seite \d|tel\.|telefon|fax|geb\.|geburtsdatum|stra(ß|ss)e|str\.|plz|www\.|@|befund-?nr|auftrags?-?nr|patient|einsender|iban|ust-?id|uhrzeit)/i;
+const DATERE=/\b(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})\b/;
+const isoDate=s=>{const m=String(s||'').match(DATERE);if(!m)return'';let y=+m[3];if(y<100)y+=y>50?1900:2000;return`${y}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`};
+const xlDate=n=>{const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5);return`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};
+const cellDate=v=>{const s=String(v??'').trim();if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<80000)return xlDate(+s);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):isoDate(s)};
+const cleanNum=v=>{let s=String(v??'').trim();if(/^-?\d+\.\d{6,}$/.test(s))s=String(+(+s).toPrecision(8));return s.replace(/^([<>≤≥]?\d+)\.(\d+)$/,'$1,$2')};
+function parseRef(s){s=String(s||'').replace(/\s+/g,' ');let m=s.match(/(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:cleanNum(m[1]),refMax:cleanNum(m[2]),raw:m[0]};
+ m=s.match(/(?:<=|<|≤|bis|kleiner)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:'',refMax:cleanNum(m[1]),raw:m[0]};m=s.match(/(?:>=|>|≥|über|größer)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:cleanNum(m[1]),refMax:'',raw:m[0]};return null}
+const isUnit=t=>/[%µμ\/²]|\d\^|^[a-zA-Z]{1,6}$/.test(t)&&!/^(normal|siehe|neg|pos|negativ|positiv|von|bis|und|der|die|das)$/i.test(t)&&!NUMRE.test(t);
+function parseLine(line){line=String(line).replace(/\s+/g,' ').trim();if(line.length<4||line.length>180||SKIP.test(line))return null;
+ const tk=line.split(' ');let vi=-1;
+ for(let i=1;i<tk.length;i++){if(/^[<>≤≥]$/.test(tk[i])&&NUMRE.test(tk[i+1]||'')){tk.splice(i,2,tk[i]+tk[i+1])}if(NUMRE.test(tk[i])){vi=i;break}}
+ if(vi<1)return null;const name=tk.slice(0,vi).join(' ').replace(/[:.,;]+$/,'').trim();
+ if(!/[A-Za-zÄÖÜäöü]{2}/.test(name)||name.length>48||DATERE.test(name))return null;
+ let rest=tk.slice(vi+1).join(' ');const ref=parseRef(rest);if(ref)rest=rest.replace(ref.raw,' ');
+ const rt=rest.split(' ').filter(t=>t&&!FLAGRE.test(t));const unit=rt.find(isUnit)||'';
+ if(!unit&&!ref)return null;return{parameter:name,wert:cleanNum(tk[vi]),einheit:unit,refMin:ref?.refMin||'',refMax:ref?.refMax||''}}
+
+async function unzip(buf){const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Keine gültige xlsx-Datei');
+ const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
+ for(let i=0;i<n;i++){const meth=dv.getUint16(p+10,true),csz=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lho=dv.getUint32(p+42,true);
+  const name=td.decode(new Uint8Array(buf,p+46,nl));const start=lho+30+dv.getUint16(lho+26,true)+dv.getUint16(lho+28,true);out[name]={meth,data:new Uint8Array(buf,start,csz)};p+=46+nl+xl+cl}
+ return{names:Object.keys(out),async text(nm){const f=out[nm];if(!f)return null;if(f.meth===0)return td.decode(f.data);return new Response(new Blob([f.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}}}
+async function readXlsx(buf){const z=await unzip(buf);const X=s=>new DOMParser().parseFromString(s,'application/xml');const ss=[];const sst=await z.text('xl/sharedStrings.xml');
+ if(sst)for(const si of X(sst).getElementsByTagName('si'))ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join(''));
+ const colIdx=r=>{let c=0;for(const ch of r.replace(/\d+$/,''))c=c*26+ch.charCodeAt(0)-64;return c-1};const sheets=[];
+ for(const nm of z.names.filter(n=>/^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a,b)=>parseInt(a.match(/\d+/))-parseInt(b.match(/\d+/)))){const rows=[];
+  for(const r of X(await z.text(nm)).getElementsByTagName('row')){const row=[];for(const c of r.getElementsByTagName('c')){const t=c.getAttribute('t'),v=c.getElementsByTagName('v')[0]?.textContent;
+   row[colIdx(c.getAttribute('r')||'A1')]=t==='s'?ss[+v]:t==='inlineStr'?[...c.getElementsByTagName('t')].map(x=>x.textContent).join(''):(v??'')}rows.push(Array.from(row,x=>x??''))}sheets.push(rows)}
+ return sheets}
+function readCsv(text){const lines=text.replace(/\r/g,'').split('\n').filter(l=>l.trim());const f=lines[0]||'';const d=[';','\t',','].map(c=>[c,f.split(c).length]).sort((a,b)=>b[1]-a[1])[0][0];
+ return[lines.map(l=>{const o=[];let cur='',q=false;for(const ch of l){if(ch==='"')q=!q;else if(ch===d&&!q){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o.map(s=>s.trim())})]}
+function tableToEntries(rows){const out=[];const H=/parameter|analyse|untersuchung|bezeichnung|test|laborwert|messgr/i;
+ const hi=rows.slice(0,15).findIndex(r=>r.some(c=>H.test(c))||r.filter(c=>cellDate(c)).length>=2);
+ if(hi>=0){const h=rows[hi].map(c=>String(c));const ix=re=>h.findIndex(c=>re.test(c));
+  let iN=ix(H);const iV=ix(/^(wert|ergebnis|resultat|befund|messwert)/i),iU=ix(/einheit|unit/i),iR=ix(/referenz|norm|bereich/i),iMin=ix(/^(min|von|untere)/i),iMax=ix(/^(max|bis|obere)/i),iD=ix(/datum|date/i);
+  const dateCols=h.map((c,i)=>cellDate(c)?i:-1).filter(i=>i>=0&&i!==iN);if(iN<0)iN=h.findIndex((c,i)=>!dateCols.includes(i));
+  const refOf=r=>iR>=0?parseRef(r[iR]):(iMin>=0||iMax>=0)?{refMin:cleanNum(r[iMin]??''),refMax:cleanNum(r[iMax]??'')}:null;
+  if(iV>=0){for(const r of rows.slice(hi+1)){const name=String(r[iN]??'').trim(),w=cleanNum(r[iV]);if(!name||w==='')continue;const rf=refOf(r);out.push({parameter:name,wert:w,einheit:iU>=0?String(r[iU]??''):'',refMin:rf?.refMin||'',refMax:rf?.refMax||'',datum:iD>=0?cellDate(r[iD]):''})}return out}
+  if(dateCols.length){for(const r of rows.slice(hi+1)){const name=String(r[iN]??'').trim();if(!name)continue;const rf=refOf(r);for(const c of dateCols){const w=cleanNum(r[c]);if(w==='')continue;out.push({parameter:name,wert:w,einheit:iU>=0?String(r[iU]??''):'',refMin:rf?.refMin||'',refMax:rf?.refMax||'',datum:cellDate(h[c])})}}return out}}
+ for(const r of rows){const e=parseLine(r.join(' '));if(e)out.push(e)}return out}
+async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs')}catch(e){throw new Error('PDF-Leser konnte nicht geladen werden (Ordner lib fehlt?)')}
+ pdfjs.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.mjs';const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
+ for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
+  let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
+function docDate(lines){const l=lines.find(l=>/(entnahme|abnahme|probenahme|eingang|befunddatum|untersuchungsdatum|datum)/i.test(l)&&DATERE.test(l))||lines.find(l=>DATERE.test(l)&&!/geb/i.test(l));return l?isoDate(l):''}
+async function labImport(file){toast('Lese Datei …');const buf=await file.arrayBuffer();const n=file.name.toLowerCase();let rows=[],date='';
+ try{if(n.endsWith('.pdf')||file.type==='application/pdf'){const lines=await pdfLines(buf);if(!lines.length)return toast('Kein Text im PDF – vermutlich ein Scan. Bitte vorerst von Hand eintragen.');date=docDate(lines);rows=lines.map(parseLine).filter(Boolean)}
+  else if(n.endsWith('.xlsx')){for(const sh of await readXlsx(buf))rows.push(...tableToEntries(sh))}
+  else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){return toast('Datei konnte nicht gelesen werden: '+(e.message||e))}
+ if(!rows.length)return toast('Keine Laborwerte erkannt. Bitte von Hand eintragen.');
+ const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];rows.forEach(r=>{const k=known.find(k=>k.toLowerCase()===r.parameter.toLowerCase());if(k)r.parameter=k});
+ importPreview(file,rows,date||today())}
+function importPreview(file,rows,date){const ownDates=rows.some(r=>r.datum);const tt=$('.toast');if(tt)tt.hidden=true;
+ sheet(`<h2>Import prüfen</h2><p class="small muted">${esc(file.name)} · ${rows.length} Werte erkannt. Bitte jeden Wert mit dem Befund vergleichen, Fehler korrigieren und Unpassendes abwählen.</p>
+ ${field('datum',ownDates?'Datum (für Werte ohne eigenes Datum)':'Datum des Befunds',date,'date','data-nofocus="1"')}
+ <label><input type="checkbox" name="keep" checked style="width:auto;margin-right:8px">Befund zusätzlich unter Dokumente ablegen</label>
+ <div class="small muted" style="display:grid;grid-template-columns:32px repeat(4,minmax(0,1fr));gap:6px;margin-top:14px"><span></span><span>Ergebnis</span><span>Einheit</span><span>Ref. von</span><span>Ref. bis</span></div>
+ ${rows.map((r,i)=>`<div class="imp" data-i="${i}"><input type="checkbox" name="on${i}" checked aria-label="übernehmen"><input class="n" name="p${i}" value="${esc(r.parameter)}" aria-label="Wert">
+ <div class="g"><input name="w${i}" value="${esc(r.wert)}" inputmode="decimal" aria-label="Ergebnis"><input name="u${i}" value="${esc(r.einheit)}" aria-label="Einheit"><input name="a${i}" value="${esc(r.refMin)}" inputmode="decimal" aria-label="Referenz von"><input name="b${i}" value="${esc(r.refMax)}" inputmode="decimal" aria-label="Referenz bis"></div>${r.datum?`<div class="small muted" style="grid-column:2">${fmtD(r.datum)}</div>`:''}</div>`).join('')}
+ <div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f,b)=>{if(a!=='ok')return;
+  b.disabled=true;b.textContent='Speichere …';const d0=fv(f,'datum')||today();let n=0;
+  rows.forEach((r,i)=>{if(!f.elements['on'+i].checked)return;const e={id:uid(),datum:r.datum||d0,parameter:fv(f,'p'+i),wert:fv(f,'w'+i),einheit:fv(f,'u'+i),refMin:fv(f,'a'+i),refMax:fv(f,'b'+i),notiz:'Import: '+file.name};
+   if(!e.parameter||!e.wert)return;if(S.v.labor.some(x=>x.parameter===e.parameter&&x.datum===e.datum&&x.wert===e.wert))return;S.v.labor.push(e);n++});
+  if(f.elements.keep.checked){const fi=await addFile(file);S.v.docs.push({id:uid(),titel:'Laborbefund '+fmtD(d0),kategorie:'Labor',datum:d0,notiz:'',...fi})}
+  await save();closeSheet();toast(`${n} Werte übernommen`);renderMain()});
+ document.querySelectorAll('.imp input[type=checkbox]').forEach(c=>c.onchange=()=>c.closest('.imp').classList.toggle('off',!c.checked))}
+
+/* ---------- Automatisch sperren nach 5 Minuten ---------- */
+const LOCK_MS=5*60*1000;let hiddenAt=0;
+['pointerdown','keydown','scroll'].forEach(ev=>addEventListener(ev,()=>S.last=Date.now(),{passive:true}));
+setInterval(()=>{if(S.key&&Date.now()-S.last>LOCK_MS)lock()},15000);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Date.now();else if(S.key&&hiddenAt&&Date.now()-hiddenAt>LOCK_MS)lock()});
+
+/* ---------- Start ---------- */
+if(!window.crypto||!crypto.subtle){$('#app').innerHTML='<div class="wrap"><div class="card"><h2>Verschlüsselung nicht verfügbar</h2><p>Die App muss über https geöffnet werden.</p></div></div>'}
+else renderProfiles().catch(e=>{$('#app').innerHTML=`<div class="wrap"><div class="card"><h2>Speicher nicht verfügbar</h2><p class="muted">${esc(e.message||e)}</p></div></div>`});
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+}
+</script>
+</body>
+</html>
