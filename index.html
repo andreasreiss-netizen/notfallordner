@@ -20,6 +20,8 @@ h1{font-size:32px;line-height:1.05;margin:0}h2{font-size:22px;margin:0 0 8px}h3{
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{width:100%;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
 textarea{min-height:76px;resize:vertical}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-height:46px;text-align:start;max-width:100%}
+input[type=date]::-webkit-date-and-time-value{text-align:start}
 input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .btn{min-height:44px;padding:10px 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
@@ -59,13 +61,15 @@ label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
 .cross{width:56px;height:56px;border-radius:14px;background:var(--acc);display:grid;place-items:center;margin-bottom:16px}
 dl.nf{margin:0}dl.nf dt{font-size:13px;color:var(--mut);margin-top:12px}dl.nf dd{margin:2px 0 0;font-size:18px;white-space:pre-wrap}
 dl.nf dd.big{font-size:22px;font-weight:700}
+a.tel{color:var(--acc);font-weight:700;text-decoration:none;display:inline-block;padding:4px 10px;margin:2px 0;border:1.5px solid var(--acc);border-radius:999px;white-space:nowrap}
+a.tel::before{content:"☎ "}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
 .li:first-child{border-top:0}
 .li .v{text-align:end;white-space:nowrap}
 svg.ch{width:100%;height:180px;display:block}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .sh{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
-.sh .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.sh .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px;position:sticky;bottom:calc(-16px - env(safe-area-inset-bottom));background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);z-index:2}
 .sh .acts .btn{flex:1}
 .viewer{position:fixed;inset:0;z-index:30;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
 .viewer .vb{display:flex;gap:8px;padding:8px;align-items:center;color:#fff}
@@ -191,11 +195,13 @@ function renderMain(){if(!S.v)return renderProfiles();
  $('#bLock').onclick=lock;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderMain();scrollTo(0,0)});
  ({notfall:vNotfall,labor:vLabor,docs:vDocs,vorsorge:vVorsorge})[S.tab]()}
 
+/* Telefonnummern als Links */
+const telify=t=>esc(t).replace(/(\+?\d[\d \/()\-]{4,}\d)/g,m=>{const d=m.replace(/[^\d+]/g,'');return d.replace('+','').length>=6?`<a class="tel" href="tel:${d}">${m}</a>`:m});
 /* Notfall */
 function vNotfall(){const n=S.v.notfall;const has=NF.slice(1).some(([k])=>n[k]);
  $('#view').innerHTML=`<div class="hint">Tipp: Allergien, Medikamente und Notfallkontakte zusätzlich in den <b>Notfallpass der Health-App</b> eintragen – der ist ohne Entsperren erreichbar.</div>
  <div class="card"><div class="row"><h2 class="grow">Notfalldaten</h2><button class="btn sm" id="bEd">Bearbeiten</button></div>
- ${has?`<dl class="nf">${NF.filter(([k])=>n[k]).map(([k,l,t])=>`<dt>${esc(l)}</dt><dd class="${k==='name'||k==='blutgruppe'||k==='allergien'?'big':''}">${esc(t==='date'?fmtD(n[k]):n[k])}</dd>`).join('')}</dl>`:`<p class="muted">Noch leer. Trag hier ein, was Ärzte im Notfall sofort wissen müssen.</p>`}</div>
+ ${has?`<dl class="nf">${NF.filter(([k])=>n[k]).map(([k,l,t])=>`<dt>${esc(l)}</dt><dd class="${k==='name'||k==='blutgruppe'||k==='allergien'?'big':''}">${t==='date'?esc(fmtD(n[k])):telify(n[k])}</dd>`).join('')}</dl>`:`<p class="muted">Noch leer. Trag hier ein, was Ärzte im Notfall sofort wissen müssen.</p>`}</div>
  <p class="small muted">Diese Seite kannst du im Ernstfall direkt dem Rettungsdienst zeigen.</p>`;
  $('#bEd').onclick=()=>sheet(`<h2>Notfalldaten</h2>${NF.map(([k,l,t])=>field(k,l,n[k]||'',t||'text')).join('')}<div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f)=>{if(a==='ok'){NF.forEach(([k])=>n[k]=fv(f,k));await save();toast('Gespeichert')}closeSheet();renderMain()})}
 
@@ -262,7 +268,7 @@ function docForm(d){const isNew=!d;d=d||{datum:today(),kategorie:S.docKat!=='All
 function vVorsorge(){const V=S.v.vorsorge;
  $('#view').innerHTML=`<h2>Vorsorge</h2><div class="hint">Im Ernstfall zählt das unterschriebene Original. Hier steht, <b>wo</b> es liegt, und eine Kopie zum Nachlesen.</div>
  ${V.map(x=>`<div class="card"><div class="row"><h3 class="grow">${esc(x.art)}</h3>${x.vorhanden==='ja'?'<span class="badge ok">vorhanden</span>':x.vorhanden==='nein'?'<span class="badge no">fehlt</span>':'<span class="badge">offen</span>'}</div>
- ${x.datum||x.ablageort||x.person||x.notiz?`<dl class="nf">${x.datum?`<dt>Erstellt / unterschrieben</dt><dd>${fmtD(x.datum)}</dd>`:''}${x.ablageort?`<dt>Original liegt</dt><dd>${esc(x.ablageort)}</dd>`:''}${x.person?`<dt>Bevollmächtigt / Ansprechpartner</dt><dd>${esc(x.person)}</dd>`:''}${x.notiz?`<dt>Notiz</dt><dd>${esc(x.notiz)}</dd>`:''}</dl>`:''}
+ ${x.datum||x.ablageort||x.person||x.notiz?`<dl class="nf">${x.datum?`<dt>Erstellt / unterschrieben</dt><dd>${fmtD(x.datum)}</dd>`:''}${x.ablageort?`<dt>Original liegt</dt><dd>${esc(x.ablageort)}</dd>`:''}${x.person?`<dt>Bevollmächtigt / Ansprechpartner</dt><dd>${telify(x.person)}</dd>`:''}${x.notiz?`<dt>Notiz</dt><dd>${telify(x.notiz)}</dd>`:''}</dl>`:''}
  <div class="row" style="margin-top:12px">${x.fileId?`<button class="btn sm" data-view="${esc(x.id)}">Kopie ansehen</button>`:''}<button class="btn sm" data-ed="${esc(x.id)}">Bearbeiten</button></div></div>`).join('')}
  <button class="btn" id="bAdd" style="width:100%">+ Weiteres Vorsorge-Dokument</button>`;
  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>openFile(V.find(x=>x.id===b.dataset.view)));
@@ -288,17 +294,22 @@ const isoDate=s=>{const m=String(s||'').match(DATERE);if(!m)return'';let y=+m[3]
 const xlDate=n=>{const d=new Date(Date.UTC(1899,11,30)+Math.round(n)*864e5);return`${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`};
 const cellDate=v=>{const s=String(v??'').trim();if(/^\d{5}(\.\d+)?$/.test(s)&&+s>20000&&+s<80000)return xlDate(+s);return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):isoDate(s)};
 const cleanNum=v=>{let s=String(v??'').trim();if(/^-?\d+\.\d{6,}$/.test(s))s=String(+(+s).toPrecision(8));return s.replace(/^([<>≤≥]?\d+)\.(\d+)$/,'$1,$2')};
-function parseRef(s){s=String(s||'').replace(/\s+/g,' ');let m=s.match(/(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:cleanNum(m[1]),refMax:cleanNum(m[2]),raw:m[0]};
- m=s.match(/(?:<=|<|≤|bis|kleiner)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:'',refMax:cleanNum(m[1]),raw:m[0]};m=s.match(/(?:>=|>|≥|über|größer)\s*(\d+(?:[.,]\d+)?)/i);if(m)return{refMin:cleanNum(m[1]),refMax:'',raw:m[0]};return null}
+function parseRef(s){s=String(s||'').replace(/\s+/g,' ');const c=[];let m;
+ if(m=s.match(/(\d+(?:[.,]\d+)?)\s*(?:-|–|—|bis)\s*(\d+(?:[.,]\d+)?)/i))c.push({i:m.index,refMin:cleanNum(m[1]),refMax:cleanNum(m[2]),raw:m[0]});
+ if(m=s.match(/(?:<=|<|≤|kleiner)\s*(\d+(?:[.,]\d+)?)/i))c.push({i:m.index,refMin:'',refMax:cleanNum(m[1]),raw:m[0]});
+ if(m=s.match(/(?:>=|>|≥|größer)\s*(\d+(?:[.,]\d+)?)/i))c.push({i:m.index,refMin:cleanNum(m[1]),refMax:'',raw:m[0]});
+ return c.sort((a,b)=>a.i-b.i)[0]||null}
 const isUnit=t=>/[%µμ\/²]|\d\^|^[a-zA-Z]{1,6}$/.test(t)&&!/^(normal|siehe|neg|pos|negativ|positiv|von|bis|und|der|die|das)$/i.test(t)&&!NUMRE.test(t);
 function parseLine(line){line=String(line).replace(/\s+/g,' ').trim();if(line.length<4||line.length>180||SKIP.test(line))return null;
  const tk=line.split(' ');let vi=-1;
  for(let i=1;i<tk.length;i++){if(/^[<>≤≥]$/.test(tk[i])&&NUMRE.test(tk[i+1]||'')){tk.splice(i,2,tk[i]+tk[i+1])}if(NUMRE.test(tk[i])){vi=i;break}}
- if(vi<1)return null;const name=tk.slice(0,vi).join(' ').replace(/[:.,;]+$/,'').trim();
- if(!/[A-Za-zÄÖÜäöü]{2}/.test(name)||name.length>48||DATERE.test(name))return null;
+ if(vi<1)return null;const rawName=tk.slice(0,vi).filter(t=>!/^[↑↓*+]+$/.test(t)).join(' ').trim();const colon=/:$/.test(rawName);
+ let name=rawName.replace(/^\(\*?[A-Za-z]{0,3}\)\s*/,'').replace(/[:.,;]+$/,'').trim();
+ if(!/[A-Za-zÄÖÜäöü]{2}/.test(name)||name.length>48||DATERE.test(name)||!/^[A-ZÄÖÜ(0-9]|^[a-z]+[A-Z]/.test(name)||name.split(' ').length>6||/\s(und|oder|von|mit|für|bei|der|die|das|ca|nach|auf|zu|im|in)$/i.test(name))return null;
+ if(name.length>5&&name===name.toUpperCase()&&/^[A-ZÄÖÜ]+$/.test(name))name=name[0]+name.slice(1).toLowerCase();
  let rest=tk.slice(vi+1).join(' ');const ref=parseRef(rest);if(ref)rest=rest.replace(ref.raw,' ');
- const rt=rest.split(' ').filter(t=>t&&!FLAGRE.test(t));const unit=rt.find(isUnit)||'';
- if(!unit&&!ref)return null;return{parameter:name,wert:cleanNum(tk[vi]),einheit:unit,refMin:ref?.refMin||'',refMax:ref?.refMax||''}}
+ const rt=rest.split(' ').filter(t=>t&&!FLAGRE.test(t));const unit=(rt.find(isUnit)||'').replace(/[.,;:]+$/,'');
+ if(!unit&&!ref)return null;if(colon&&!(unit&&ref))return null;return{parameter:name,wert:cleanNum(tk[vi]),einheit:unit,refMin:ref?.refMin||'',refMax:ref?.refMax||''}}
 
 async function unzip(buf){const dv=new DataView(buf);let e=buf.byteLength-22;while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Keine gültige xlsx-Datei');
  const n=dv.getUint16(e+10,true);let p=dv.getUint32(e+16,true);const out={};
@@ -327,11 +338,12 @@ async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs
  pdfjs.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.mjs';const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
   let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
-function docDate(lines){const l=lines.find(l=>/(entnahme|abnahme|probenahme|eingang|befunddatum|untersuchungsdatum|datum)/i.test(l)&&DATERE.test(l))||lines.find(l=>DATERE.test(l)&&!/geb/i.test(l));return l?isoDate(l):''}
+function docDate(lines){for(const kw of[/abnahme/i,/entnahme/i,/probenahme/i,/eingang/i,/befunddatum|untersuchungsdatum/i,/endbefund|erstellt/i]){for(const l of lines){const i=l.search(kw);if(i>=0){const d=isoDate(l.slice(i));if(d)return d}}}
+ const l=lines.find(l=>DATERE.test(l)&&!/geb/i.test(l));return l?isoDate(l):''}
 async function labImport(file){toast('Lese Datei …');const buf=await file.arrayBuffer();const n=file.name.toLowerCase();let rows=[],date='';
- try{if(n.endsWith('.pdf')||file.type==='application/pdf'){const lines=await pdfLines(buf);if(!lines.length)return toast('Kein Text im PDF – vermutlich ein Scan. Bitte vorerst von Hand eintragen.');date=docDate(lines);rows=lines.map(parseLine).filter(Boolean)}
+ try{if(n.endsWith('.pdf')||file.type==='application/pdf'){const lines=await pdfLines(buf);if(!lines.length)return toast('Kein Text im PDF – vermutlich ein Scan. Bitte vorerst von Hand eintragen.');date=docDate(lines);lines.forEach((l,i)=>{const e=parseLine(l);if(!e)return;if(!e.refMin&&!e.refMax){const nx=lines[i+1]||'';if(/^[^\d]{2,30}:\s*[<>≤≥]?\s*\d/.test(nx)){const r=parseRef(nx.split(':').slice(1).join(':'));if(r){e.refMin=r.refMin;e.refMax=r.refMax}}}rows.push(e)})}
   else if(n.endsWith('.xlsx')){for(const sh of await readXlsx(buf))rows.push(...tableToEntries(sh))}
-  else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){return toast('Datei konnte nicht gelesen werden: '+(e.message||e))}
+  else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){return sheet(`<h2>Import fehlgeschlagen</h2><p>Die Datei konnte nicht gelesen werden.</p><p class="small muted">Technische Meldung: ${esc(e&&e.message||e)}</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{})}
  if(!rows.length)return toast('Keine Laborwerte erkannt. Bitte von Hand eintragen.');
  const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];rows.forEach(r=>{const k=known.find(k=>k.toLowerCase()===r.parameter.toLowerCase());if(k)r.parameter=k});
  importPreview(file,rows,date||today())}
