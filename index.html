@@ -334,8 +334,13 @@ function tableToEntries(rows){const out=[];const H=/parameter|analyse|untersuchu
   if(iV>=0){for(const r of rows.slice(hi+1)){const name=String(r[iN]??'').trim(),w=cleanNum(r[iV]);if(!name||w==='')continue;const rf=refOf(r);out.push({parameter:name,wert:w,einheit:iU>=0?String(r[iU]??''):'',refMin:rf?.refMin||'',refMax:rf?.refMax||'',datum:iD>=0?cellDate(r[iD]):''})}return out}
   if(dateCols.length){for(const r of rows.slice(hi+1)){const name=String(r[iN]??'').trim();if(!name)continue;const rf=refOf(r);for(const c of dateCols){const w=cleanNum(r[c]);if(w==='')continue;out.push({parameter:name,wert:w,einheit:iU>=0?String(r[iU]??''):'',refMin:rf?.refMin||'',refMax:rf?.refMax||'',datum:cellDate(h[c])})}}return out}}
  for(const r of rows){const e=parseLine(r.join(' '));if(e)out.push(e)}return out}
-async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs')}catch(e){throw new Error('PDF-Leser konnte nicht geladen werden (Ordner lib fehlt?)')}
- pdfjs.GlobalWorkerOptions.workerSrc='./lib/pdf.worker.min.mjs';const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
+/* Safari kennt keine async-Iteration über ReadableStream – nachrüsten (Haupt-Thread und Worker) */
+const RS_POLY=`if(typeof ReadableStream!=='undefined'&&!ReadableStream.prototype[Symbol.asyncIterator]){ReadableStream.prototype.values=function(o){const pc=o&&o.preventCancel;const r=this.getReader();return{async next(){try{const x=await r.read();if(x.done)r.releaseLock();return x}catch(e){r.releaseLock();throw e}},async return(v){if(!pc){const c=r.cancel(v);r.releaseLock();await c}else r.releaseLock();return{done:true,value:v}},[Symbol.asyncIterator](){return this}}};ReadableStream.prototype[Symbol.asyncIterator]=ReadableStream.prototype.values}`;
+(0,eval)(RS_POLY);
+let pdfWorker;
+async function pdfLines(buf){let pdfjs;try{pdfjs=await import('./lib/pdf.min.mjs')}catch(e){throw new Error('PDF-Leser konnte nicht geladen werden (Ordner lib fehlt?) – '+(e.message||e))}
+ const wURL=new URL('lib/pdf.worker.min.mjs',location.href).href;
+ try{if(!pdfWorker){const blob=new Blob([RS_POLY+';\nimport '+JSON.stringify(wURL)+';'],{type:'text/javascript'});pdfWorker=new Worker(URL.createObjectURL(blob),{type:'module'})}pdfjs.GlobalWorkerOptions.workerPort=pdfWorker}catch(e){pdfjs.GlobalWorkerOptions.workerSrc=wURL}const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const lines=[];
  for(let p=1;p<=doc.numPages;p++){const tc=await(await doc.getPage(p)).getTextContent();const it=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str.trim(),x:i.transform[4],y:i.transform[5]})).sort((a,b)=>b.y-a.y||a.x-b.x);
   let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
 function docDate(lines){for(const kw of[/abnahme/i,/entnahme/i,/probenahme/i,/eingang/i,/befunddatum|untersuchungsdatum/i,/endbefund|erstellt/i]){for(const l of lines){const i=l.search(kw);if(i>=0){const d=isoDate(l.slice(i));if(d)return d}}}
