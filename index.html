@@ -88,7 +88,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 .lt tbody th{position:sticky;left:0;background:var(--panel);z-index:1;text-align:start;font-weight:400;border-right:1px solid var(--line);max-width:46vw;white-space:normal}
 .lt thead th:first-child{left:0;z-index:3;text-align:start;border-right:1px solid var(--line)}
 .lt tbody th b{display:block;font-weight:600}.lt tbody th span{display:block;font-size:12px}
-.lt tr[data-p]{cursor:pointer}.lt td.hi{color:var(--acc);font-weight:700}.lt td.lo{color:var(--warn);font-weight:700}
+.lt tr[data-p]{cursor:pointer}.lt th.dh{cursor:pointer;text-decoration:underline dotted}.lt td.hi{color:var(--acc);font-weight:700}.lt td.lo{color:var(--warn);font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90vw}
 </style>
 <div id="app"></div>
@@ -96,6 +96,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
+const APPV='8';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -174,7 +175,7 @@ async function renderProfiles(){
  <p class="small muted">Das Backup enthält alle Profile, bleibt verschlüsselt und kann ohne Passwort weitergegeben werden – per AirDrop ans andere iPhone oder in die Dateien-App / auf die NAS.</p>
  <div class="row"><button class="btn grow" id="bExp">Backup teilen</button><button class="btn grow" id="bImp">Backup importieren</button></div>
  <input type="file" id="impF" accept=".json,application/json" hidden>
- <p class="small muted" style="margin-top:24px">Kein Passwort-Reset möglich: Wer das Passwort vergisst, kommt nicht mehr an die Daten. Passwörter zusätzlich auf Papier im echten Notfallordner aufbewahren.</p></div>`;
+ <p class="small muted" style="margin-top:24px">Kein Passwort-Reset möglich: Wer das Passwort vergisst, kommt nicht mehr an die Daten. Passwörter zusätzlich auf Papier im echten Notfallordner aufbewahren.</p><p class="small muted" style="text-align:center;margin-top:28px">Version ${APPV}</p></div>`;
  document.querySelectorAll('.prof').forEach(el=>el.onclick=()=>{const p=ps.find(p=>p.id===el.dataset.id);if(p.bio)bioUnlock(p);else askPw(p.id,p.name)});
  $('#bNew').onclick=newProfile;$('#bExp').onclick=exportAll;
  $('#bImp').onclick=()=>$('#impF').click();$('#impF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)};
@@ -198,7 +199,7 @@ async function importFile(file){let d;try{d=JSON.parse(await file.text())}catch(
 const ICONS={notfall:'<path d="M12 21s-7-4.5-9.3-9A5 5 0 0 1 12 6a5 5 0 0 1 9.3 6c-2.3 4.5-9.3 9-9.3 9z"/><path d="M12 10v5M9.5 12.5h5"/>',labor:'<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7 15h10"/>',docs:'<path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/>',vorsorge:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>'};
 const TABS=[['notfall','Notfall'],['labor','Labor'],['docs','Dokumente'],['vorsorge','Vorsorge']];
 function renderMain(){if(!S.v)return renderProfiles();
- $('#app').innerHTML=`<div class="top"><div class="av" style="width:34px;height:34px;font-size:15px">${esc((S.v.notfall.name||'?')[0].toUpperCase())}</div><div class="t">${esc(S.v.notfall.name||'Profil')}</div><button class="btn sm" id="bLock">Sperren</button></div><div class="main"><div class="wrap" id="view"></div></div>
+ $('#app').innerHTML=`<div class="top"><div class="av" style="width:34px;height:34px;font-size:15px">${esc((S.v.notfall.name||'?')[0].toUpperCase())}</div><div class="t">${esc(S.v.notfall.name||'Profil')} <span class="small muted" style="font-weight:400">· V${APPV}</span></div><button class="btn sm" id="bLock">Sperren</button></div><div class="main"><div class="wrap" id="view"></div></div>
  <nav class="tabs">${TABS.map(([k,l])=>`<button data-t="${k}" class="${S.tab===k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('')}</nav>`;
  $('#bLock').onclick=lock;document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{S.tab=b.dataset.t;renderMain();scrollTo(0,0)});
  ({notfall:vNotfall,labor:vLabor,docs:vDocs,vorsorge:vVorsorge})[S.tab]()}
@@ -248,8 +249,8 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
   h+=`<div class="chips"><button class="chip ${view==='tabelle'?'on':''}" data-v="tabelle">Tabelle</button><button class="chip ${view==='liste'?'on':''}" data-v="liste">Liste mit Verlauf</button></div>`;
   if(view==='liste')h+=`<div class="card">${params.map(p=>{const e=latest(p),f=flag(e),n=L.filter(x=>x.parameter===p).length;return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${n} Wert${n>1?'e':''}</div></div>${spark(L.filter(x=>x.parameter===p))}<div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`;
   else{const dates=[...new Set(L.map(e=>e.datum))].sort((a,b)=>dval(b)-dval(a));
-   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th>${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${params.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
-   <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve.</p>`}}
+   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${params.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+   <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve, Datum antippen, um alle Werte dieses Termins zu löschen.</p>`}}
  else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
   h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)}</h2><div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
   <div class="card">${es.map(e=>{const f=flag(e);return`<div class="li" data-id="${esc(e.id)}"><div class="grow"><h3>${fmtD(e.datum)}</h3>${e.notiz?`<div class="small muted">${esc(e.notiz)}</div>`:''}</div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
@@ -258,6 +259,7 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
  $('#bImp').onclick=()=>$('#labF').click();$('#labF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)labImport(f)};
  document.querySelectorAll('.li[data-p],tr[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain();scrollTo(0,0)});
  document.querySelectorAll('.chip[data-v]').forEach(c=>c.onclick=()=>{S.labView=c.dataset.v;renderMain()});
+ document.querySelectorAll('th.dh').forEach(t=>t.onclick=()=>wipeDate(t.dataset.d));
  document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
  if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));draw();new ResizeObserver(draw).observe(svg)}}
 function spark(es){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);if(pts.length<2)return'<span style="width:72px;flex:none"></span>';
@@ -300,11 +302,29 @@ function docForm(d){const isNew=!d;d=d||{datum:today(),kategorie:S.docKat!=='All
  sheet(`<h2>${isNew?'Neues Dokument':esc(d.titel)}</h2>${d.fileId?`<button class="btn pri" data-act="view" style="width:100%">Dokument ansehen</button>`:''}${field('titel','Titel',d.titel||'')}<label for="f_kat">Kategorie</label><select id="f_kat" name="kategorie">${DOCKAT.map(k=>`<option ${k===d.kategorie?'selected':''}>${k}</option>`).join('')}</select>${field('datum','Datum',d.datum||'','date')}${field('notiz','Notiz','' +(d.notiz||''),'ta')}${fileField(d.fileName)}
  <p class="small hi" id="err"></p><div class="acts">${isNew?'':`<button class="btn dang" data-act="del">Löschen</button>`}<button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Speichern</button></div>`,async(a,f,b)=>{
   if(a==='x')return closeSheet();if(a==='view')return openFile(d);
-  if(a==='del'){if(await ask(`„${d.titel}“ löschen?`,'Löschen')){if(d.fileId)await del('files',d.fileId);S.v.docs=S.v.docs.filter(x=>x.id!==d.id);await save()}return renderMain()}
+  if(a==='del')return wipeDoc(d);
   const t=fv(f,'titel');if(!t)return f.querySelector('#err').textContent='Bitte einen Titel eingeben.';b.disabled=true;b.textContent='Speichere …';
   const file=f.elements.file.files[0];const r={id:d.id||uid(),titel:t,kategorie:fv(f,'kategorie'),datum:fv(f,'datum'),notiz:fv(f,'notiz'),fileId:d.fileId,fileName:d.fileName,fileType:d.fileType};
   if(file){if(d.fileId)await del('files',d.fileId);Object.assign(r,await addFile(file))}
   if(isNew)S.v.docs.push(r);else Object.assign(d,r);await save();closeSheet();toast('Gespeichert');renderMain()})}
+
+async function wipeDoc(d){const L=S.v.labor;
+ const linked=L.filter(e=>(d.id&&e.src===d.id)||(!e.src&&d.fileName&&e.notiz==='Import: '+d.fileName));
+ const sameDay=L.filter(e=>e.datum===d.datum&&!linked.includes(e));
+ const ch=await new Promise(res=>sheet(`<h2>„${esc(d.titel)}“ löschen</h2>
+  ${linked.length?`<p>Aus diesem Import stammen <b>${linked.length} Laborwerte</b>${(()=>{const ds=[...new Set(linked.map(e=>e.datum))];return ds.length?` (${ds.length===1?'vom '+fmtD(ds[0]):ds.length+' Termine'})`:''})()}.</p>`:''}
+  ${sameDay.length?`<p class="small muted">${linked.length?'Außerdem gibt es':'Es gibt'} ${sameDay.length} weitere Laborwerte vom ${fmtD(d.datum)}, die nicht aus dieser Datei stammen.</p>`:''}
+  <p class="small muted">Gelöschtes lässt sich nicht wiederherstellen – außer aus einem früheren Backup.</p>
+  <div style="display:grid;gap:8px;margin-top:16px">
+  ${linked.length?`<button class="btn pri" data-act="linked">Dokument + ${linked.length} Werte aus diesem Import löschen</button>`:''}
+  ${sameDay.length?`<button class="btn ${linked.length?'':'pri'}" data-act="day">Dokument + alle ${sameDay.length+linked.length} Werte vom ${fmtD(d.datum)} löschen</button>`:''}
+  <button class="btn dang" data-act="doc">Nur das Dokument löschen</button><button class="btn" data-act="x">Abbrechen</button></div>`,a=>{closeSheet();res(a)}));
+ if(!['linked','day','doc'].includes(ch))return renderMain();
+ const kill=new Set(ch==='linked'?linked.map(e=>e.id):ch==='day'?[...linked,...sameDay].map(e=>e.id):[]);
+ S.v.labor=L.filter(e=>!kill.has(e.id));if(d.fileId)await del('files',d.fileId);S.v.docs=S.v.docs.filter(x=>x.id!==d.id);await save();
+ toast(kill.size?`Dokument und ${kill.size} Werte gelöscht`:'Dokument gelöscht');renderMain()}
+async function wipeDate(d){const n=S.v.labor.filter(e=>e.datum===d).length;if(!n)return;
+ if(!(await ask(`Alle ${n} Laborwerte vom ${fmtD(d)} löschen?`,'Löschen')))return renderMain();S.v.labor=S.v.labor.filter(e=>e.datum!==d);await save();toast(`${n} Werte gelöscht`);renderMain()}
 
 /* Vorsorge */
 function vVorsorge(){const V=S.v.vorsorge;
@@ -406,10 +426,11 @@ function importPreview(file,rows,date){const ownDates=rows.some(r=>r.datum);cons
  ${rows.map((r,i)=>`<div class="imp" data-i="${i}"><input type="checkbox" name="on${i}" checked aria-label="übernehmen"><input class="n" name="p${i}" value="${esc(r.parameter)}" aria-label="Wert">
  <div class="g"><input name="w${i}" value="${esc(r.wert)}" inputmode="decimal" aria-label="Ergebnis"><input name="u${i}" value="${esc(r.einheit)}" aria-label="Einheit"><input name="a${i}" value="${esc(r.refMin)}" inputmode="decimal" aria-label="Referenz von"><input name="b${i}" value="${esc(r.refMax)}" inputmode="decimal" aria-label="Referenz bis"></div>${r.datum?`<div class="small muted" style="grid-column:2">${fmtD(r.datum)}</div>`:''}</div>`).join('')}
  <div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f,b)=>{if(a!=='ok')return;
-  b.disabled=true;b.textContent='Speichere …';const d0=fv(f,'datum')||today();let n=0;
-  rows.forEach((r,i)=>{if(!f.elements['on'+i].checked)return;const e={id:uid(),datum:r.datum||d0,parameter:fv(f,'p'+i),wert:fv(f,'w'+i),einheit:fv(f,'u'+i),refMin:fv(f,'a'+i),refMax:fv(f,'b'+i),notiz:'Import: '+file.name};
+  b.disabled=true;b.textContent='Speichere …';const d0=fv(f,'datum')||today();let n=0;const docId=f.elements.keep.checked?uid():null;
+  rows.forEach((r,i)=>{if(!f.elements['on'+i].checked)return;const e={id:uid(),datum:r.datum||d0,parameter:fv(f,'p'+i),wert:fv(f,'w'+i),einheit:fv(f,'u'+i),refMin:fv(f,'a'+i),refMax:fv(f,'b'+i),notiz:'Import: '+file.name,src:docId};
    if(!e.parameter||!e.wert)return;if(S.v.labor.some(x=>x.parameter===e.parameter&&x.datum===e.datum&&x.wert===e.wert))return;S.v.labor.push(e);n++});
-  if(f.elements.keep.checked){const fi=await addFile(file);S.v.docs.push({id:uid(),titel:'Laborbefund '+fmtD(d0),kategorie:'Labor',datum:d0,notiz:'',...fi})}
+  if(docId){const fi=await addFile(file);const ds=rows.map(r=>r.datum).filter(Boolean).sort((a,b)=>dval(b)-dval(a));
+   S.v.docs.push({id:docId,titel:ownDates?'Labortabelle '+file.name.replace(/\.\w+$/,''):'Laborbefund '+fmtD(d0),kategorie:'Labor',datum:ownDates&&ds[0]?ds[0]:d0,notiz:ownDates&&ds.length?`Werte vom ${fmtD(ds[ds.length-1])} bis ${fmtD(ds[0])}`:'',...fi})}
   await save();closeSheet();toast(`${n} Werte übernommen`);renderMain()});
  document.querySelectorAll('.imp input[type=checkbox]').forEach(c=>c.onchange=()=>c.closest('.imp').classList.toggle('off',!c.checked))}
 
