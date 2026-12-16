@@ -65,6 +65,7 @@ a.tel{color:var(--acc);font-weight:700;text-decoration:none;display:inline-block
 a.tel::before{content:"☎ "}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
 .li:first-child{border-top:0}
+.li.selrow{background:var(--acc2);margin:0 -16px;padding-inline:16px;border-radius:10px}
 .li .v{text-align:end;white-space:nowrap}
 svg.ch{width:100%;height:180px;display:block}
 .ov{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
@@ -102,7 +103,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='12';
+const APPV='13';
 const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -351,7 +352,7 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
    h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${shown.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)} ${infoBtn(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
    <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve, Datum antippen, um alle Werte dieses Termins zu löschen.</p>`}}
  else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
-  h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)} ${infoBtn(S.labParam)}</h2>${labInfo(S.labParam)?`<p class="small" style="margin:0 0 6px">${esc(labInfo(S.labParam))}</p>`:''}${(S.v.labInfo||{})[S.labParam]?`<p class="small" style="margin:0 0 6px"><b>Eigene Notiz:</b> ${esc(S.v.labInfo[S.labParam])}</p>`:''}<div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg></div>
+  h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)} ${infoBtn(S.labParam)}</h2>${labInfo(S.labParam)?`<p class="small" style="margin:0 0 6px">${esc(labInfo(S.labParam))}</p>`:''}${(S.v.labInfo||{})[S.labParam]?`<p class="small" style="margin:0 0 6px"><b>Eigene Notiz:</b> ${esc(S.v.labInfo[S.labParam])}</p>`:''}<div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg><p class="small muted" style="margin:4px 0 0">Punkt antippen, um Datum und Wert zu sehen.</p></div>
   <div class="card">${es.map(e=>{const f=flag(e);return`<div class="li" data-id="${esc(e.id)}"><div class="grow"><h3>${fmtD(e.datum)}</h3>${e.notiz?`<div class="small muted">${esc(e.notiz)}</div>`:''}</div><div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`}
  $('#view').innerHTML=h;
  $('#bAdd').onclick=()=>labForm();
@@ -362,7 +363,7 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
  if($('#fDate'))$('#fDate').onchange=e=>{S.labDate=e.target.value;renderMain()};if($('#fClr'))$('#fClr').onclick=()=>{S.labDate='';renderMain()};
  document.querySelectorAll('.ib').forEach(b=>b.onclick=e=>{e.stopPropagation();showInfo(b.dataset.info)});
  document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
- if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));draw();new ResizeObserver(draw).observe(svg)}}
+ if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));svg._redraw=draw;draw();new ResizeObserver(draw).observe(svg)}}
 function spark(es,hd){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);if(pts.length<2)return'<span style="width:72px;flex:none"></span>';
  const W=72,H=26,lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y)),t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>2+(W-4)*(t1>t0?(t-t0)/(t1-t0):.5),Y=v=>H-3-(H-6)*(hi>lo?(v-lo)/(hi-lo):.5),l=(hd&&pts.find(p=>p.t===dval(hd)))||pts[pts.length-1];
  return`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" style="flex:none" aria-hidden="true"><polyline fill="none" stroke="var(--mut)" stroke-width="1.5" points="${pts.map(p=>X(p.t)+','+Y(p.y)).join(' ')}"/><circle cx="${X(l.t)}" cy="${Y(l.y)}" r="3" fill="${l.f?'var(--acc)':'var(--ink)'}"/></svg>`}
@@ -381,15 +382,25 @@ function labForm(e,keepDate){const isNew=!e;e=e||{datum:keepDate||today(),parame
   if(isNew)S.v.labor.push(r);else Object.assign(e,r);await save();
   if(a==='next'){toast(`${r.parameter} gespeichert`);renderMain();labForm(null,r.datum)}else{closeSheet();renderMain()}});
  f.elements.parameter.addEventListener('change',()=>{const p=fv(f,'parameter');const prev=S.v.labor.filter(x=>x.parameter===p).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];if(prev){['einheit','refMin','refMax'].forEach(k=>{if(!fv(f,k))f.elements[k].value=prev[k]||''})}})}
-function drawChart(svg,entries){const W=svg.clientWidth||320,H=180,P={l:44,r:12,t:12,b:26};const pts=entries.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);
+function drawChart(svg,entries){const W=svg.clientWidth||320,H=180,P={l:44,r:12,t:12,b:26};const pts=entries.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e),e})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);
  if(pts.length<2){svg.outerHTML='<p class="muted small" id="chart">Für eine Verlaufskurve braucht es mindestens zwei Zahlenwerte.</p>';return}
  const e0=entries[0],rlo=num(e0.refMin),rhi=num(e0.refMax);let ys=pts.map(p=>p.y);if(!isNaN(rlo))ys.push(rlo);if(!isNaN(rhi))ys.push(rhi);let lo=Math.min(...ys),hi=Math.max(...ys);if(lo===hi){lo-=1;hi+=1}const pd=(hi-lo)*.12;lo-=pd;hi+=pd;
  const t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>P.l+(W-P.l-P.r)*(t1>t0?(t-t0)/(t1-t0):.5),Y=v=>P.t+(H-P.t-P.b)*(1-(v-lo)/(hi-lo));const fmt=v=>(Math.abs(v)>=100?Math.round(v):+v.toFixed(1)).toLocaleString('de-DE');
  let s='';if(!isNaN(rlo)||!isNaN(rhi)){const a=Y(isNaN(rhi)?hi:rhi),b=Y(isNaN(rlo)?lo:rlo);s+=`<rect x="${P.l}" y="${a}" width="${W-P.l-P.r}" height="${Math.max(0,b-a)}" fill="var(--ok)" opacity=".12"/>`}
  [lo+pd,(lo+hi)/2,hi-pd].forEach(v=>s+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--line)"/><text x="${P.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="var(--mut)">${fmt(v)}</text>`);
  s+=`<polyline fill="none" stroke="var(--ink)" stroke-width="2" points="${pts.map(p=>`${X(p.t)},${Y(p.y)}`).join(' ')}"/>`;
- s+=pts.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="4.5" fill="${p.f?'var(--acc)':'var(--ink)'}"/>`).join('');
- const dl=t=>new Date(t).toLocaleDateString('de-DE',{month:'2-digit',year:'2-digit'});s+=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--mut)">${dl(t0)}</text><text x="${W-P.r}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mut)">${dl(t1)}</text>`;
+ const sel=svg.dataset.sel||'';
+ s+=pts.map(p=>`<circle cx="${X(p.t)}" cy="${Y(p.y)}" r="${p.e.id===sel?7:4.5}" fill="${p.f?'var(--acc)':'var(--ink)'}" ${p.e.id===sel?'stroke="var(--panel)" stroke-width="2.5"':''}/>`).join('');
+ const sp=pts.find(p=>p.e.id===sel);
+ if(sp){const txt=`${fmtD(sp.e.datum)} · ${sp.e.wert} ${sp.e.einheit||''}`.trim()+flagTxt(sp.f);const tw=Math.min(W-8,txt.length*7.2+20),th=26,px=X(sp.t),py=Y(sp.y);
+  const bx=Math.max(4,Math.min(W-tw-4,px-tw/2)),by=py-th-12<2?py+12:py-th-12;
+  s+=`<line x1="${px}" x2="${px}" y1="${P.t}" y2="${H-P.b}" stroke="var(--mut)" stroke-dasharray="3 3"/><g><rect x="${bx}" y="${by}" width="${tw}" height="${th}" rx="8" fill="var(--ink)"/><text x="${bx+tw/2}" y="${by+17}" text-anchor="middle" font-size="13" font-weight="700" fill="var(--bg)">${esc(txt)}</text></g>`}
+ svg._pts=pts.map(p=>({x:X(p.t),y:Y(p.y),id:p.e.id}));
+ if(!svg._tap){svg._tap=1;svg.style.cursor='pointer';svg.addEventListener('click',ev=>{const r=svg.getBoundingClientRect(),vx=(ev.clientX-r.left)*(W/r.width),vy=(ev.clientY-r.top)*(H/r.height);
+  let best=null,bd=1e9;for(const q of svg._pts||[]){const d=Math.hypot(q.x-vx,(q.y-vy)*.5);if(d<bd){bd=d;best=q}}
+  const id=best&&bd<60?best.id:'';svg.dataset.sel=svg.dataset.sel===id?'':id;svg._redraw&&svg._redraw();
+  document.querySelectorAll('.li[data-id]').forEach(li=>li.classList.toggle('selrow',li.dataset.id===svg.dataset.sel))})}
+ const dl=t=>new Date(t).toLocaleDateString('de-DE',{month:'2-digit',year:'numeric'});s+=`<text x="${P.l}" y="${H-6}" font-size="11" fill="var(--mut)">${dl(t0)}</text><text x="${W-P.r}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mut)">${dl(t1)}</text>`;
  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s}
 
 /* Dokumente */
