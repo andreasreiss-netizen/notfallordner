@@ -65,6 +65,7 @@ a.tel{color:var(--acc);font-weight:700;text-decoration:none;display:inline-block
 a.tel::before{content:"☎ "}
 .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
 .li:first-child{border-top:0}
+.lt tr.selrow th,.lt tr.selrow td{background:var(--acc2);transition:background .4s}
 .li.selrow{background:var(--acc2);margin:0 -16px;padding-inline:16px;border-radius:10px}
 .li .v{text-align:end;white-space:nowrap}
 svg.ch{width:100%;height:180px;display:block}
@@ -103,7 +104,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='14';
+const APPV='15';
 const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -357,12 +358,14 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
  $('#view').innerHTML=h;
  $('#bAdd').onclick=()=>labForm();
  $('#bImp').onclick=()=>$('#labF').click();$('#labF').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)labImport(f)};
- document.querySelectorAll('.li[data-p],tr[data-p]').forEach(el=>el.onclick=()=>{S.labParam=el.dataset.p;renderMain();scrollTo(0,0)});
+ document.querySelectorAll('.li[data-p],tr[data-p]').forEach(el=>el.onclick=()=>{const tw=$('.tw');S.labPos={y:scrollY,t:tw?tw.scrollTop:0,l:tw?tw.scrollLeft:0,p:el.dataset.p};S.labParam=el.dataset.p;renderMain();scrollTo(0,0)});
  document.querySelectorAll('.chip[data-v]').forEach(c=>c.onclick=()=>{S.labView=c.dataset.v;renderMain()});
  document.querySelectorAll('th.dh').forEach(t=>t.onclick=()=>wipeDate(t.dataset.d));
  if($('#fDate'))$('#fDate').onchange=e=>{S.labDate=e.target.value;renderMain()};if($('#fClr'))$('#fClr').onclick=()=>{S.labDate='';renderMain()};
  document.querySelectorAll('.ib').forEach(b=>b.onclick=e=>{e.stopPropagation();showInfo(b.dataset.info)});
  document.querySelectorAll('.li[data-id]').forEach(el=>el.onclick=()=>labForm(L.find(e=>e.id===el.dataset.id)));
+ if(!S.labParam&&S.labPos){const pos=S.labPos;S.labPos=null;requestAnimationFrame(()=>{const tw=$('.tw');if(tw){tw.scrollTop=pos.t;tw.scrollLeft=pos.l}scrollTo(0,pos.y);
+  const row=[...document.querySelectorAll('[data-p]')].find(r=>r.dataset.p===pos.p);if(row){row.classList.add('selrow');setTimeout(()=>row.classList.remove('selrow'),1500)}})}
  if(S.labParam){$('#bBack').onclick=()=>{S.labParam=null;renderMain()};$('#bRen').onclick=renameParam;const svg=$('#chart');const draw=()=>drawChart(svg,L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum)));svg._redraw=draw;draw();new ResizeObserver(draw).observe(svg)}}
 function spark(es,hd){const pts=es.map(e=>({t:dval(e.datum),y:num(e.wert),f:flag(e)})).filter(p=>!isNaN(p.y)&&p.t).sort((a,b)=>a.t-b.t);if(pts.length<2)return'<span style="width:72px;flex:none"></span>';
  const W=72,H=26,lo=Math.min(...pts.map(p=>p.y)),hi=Math.max(...pts.map(p=>p.y)),t0=pts[0].t,t1=pts[pts.length-1].t,X=t=>2+(W-4)*(t1>t0?(t-t0)/(t1-t0):.5),Y=v=>H-3-(H-6)*(hi>lo?(v-lo)/(hi-lo):.5),l=(hd&&pts.find(p=>p.t===dval(hd)))||pts[pts.length-1];
