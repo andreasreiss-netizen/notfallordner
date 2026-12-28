@@ -97,6 +97,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 .lt tr[data-p]{cursor:pointer}.lt th.dh{cursor:pointer;text-decoration:underline dotted}.lt td.hi{color:var(--acc);font-weight:700}.lt td.lo{color:var(--warn);font-weight:700}
 .ib{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--mut);background:none;color:var(--mut);font:italic 700 13px Georgia,serif;cursor:pointer;vertical-align:middle;margin-inline-start:4px;padding:0;position:relative}
 .ib::after{content:"";position:absolute;inset:-10px}
+.upd{position:fixed;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));z-index:45;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 6px 24px rgba(0,0,0,.3);max-width:94vw;font-size:15px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;z-index:40;font-size:15px;max-width:90vw}
 </style>
 <div id="app"></div>
@@ -104,7 +105,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='15';
+const APPV='16';
 const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -635,7 +636,18 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)hiddenAt=Da
 /* ---------- Start ---------- */
 if(!window.crypto||!crypto.subtle){$('#app').innerHTML='<div class="wrap"><div class="card"><h2>Verschlüsselung nicht verfügbar</h2><p>Die App muss über https geöffnet werden.</p></div></div>'}
 else renderProfiles().catch(e=>{$('#app').innerHTML=`<div class="wrap"><div class="card"><h2>Speicher nicht verfügbar</h2><p class="muted">${esc(e.message||e)}</p></div></div>`});
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{})}
+/* ---------- Automatische Updates: neue Version erkennen und laden, Daten bleiben erhalten ---------- */
+if(/[?&]v=/.test(location.search))history.replaceState(null,'',location.pathname);
+let updShown=false;
+async function checkUpdate(){try{if(location.protocol!=='https:'&&location.hostname!=='localhost')return;
+ const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const APPV='(\d+)'/);if(!m||+m[1]<=+APPV)return;
+ try{const g=await navigator.serviceWorker?.getRegistration();g&&g.update()}catch(e){}
+ const go=()=>location.replace(location.pathname+'?v='+m[1]);
+ if(!S.key&&!$('.ov'))return go();
+ if(updShown)return;updShown=true;const b=document.createElement('div');b.className='upd';b.innerHTML=`<span>Neue Version V${esc(m[1])} ist da.</span><button class="btn sm pri">Jetzt aktualisieren</button>`;b.querySelector('button').onclick=go;document.body.appendChild(b)}catch(e){}}
+setTimeout(checkUpdate,1500);setInterval(checkUpdate,30*60*1000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
 }
 </script>
 </body>
