@@ -103,7 +103,7 @@ table.lt{border-collapse:separate;border-spacing:0;font-size:15px;min-width:100%
 <script>
 {
 /* ---------- Hilfen ---------- */
-const APPV='13';
+const APPV='14';
 const STANDALONE=!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -340,8 +340,8 @@ const refTxt=e=>e.refMin&&e.refMax?`Ref. ${e.refMin} bis ${e.refMax}`:e.refMax?`
 function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.parameter))].sort((a,b)=>a.localeCompare(b,'de'));
  if(S.labParam&&!params.includes(S.labParam))S.labParam=null;
  const latest=p=>L.filter(e=>e.parameter===p).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];
- let h=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Laborwerte</h2><button class="btn sm" id="bImp">Import</button><button class="btn pri sm" id="bAdd">+ Eintragen</button></div><input type="file" id="labF" accept=".pdf,.xlsx,.xls,.csv,.txt,.numbers,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/x-iwork-numbers-sffnumbers,application/vnd.apple.numbers" hidden>`;
- if(!L.length)h+=`<div class="card"><p class="muted">Noch keine Werte. Über „Import“ liest die App Laborbefunde als PDF, Excel (xlsx) oder CSV ein – du prüfst die erkannten Werte, bevor sie gespeichert werden. Alternativ mit „+ Eintragen“ von Hand.</p></div>`;
+ let h=`<div class="row" style="margin-bottom:12px"><h2 class="grow" style="margin:0">Laborwerte</h2><button class="btn sm" id="bImp">Import</button><button class="btn pri sm" id="bAdd">+ Eintragen</button></div><input type="file" id="labF" accept="image/*,.pdf,.xlsx,.xls,.csv,.txt,.numbers,application/pdf,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/x-iwork-numbers-sffnumbers,application/vnd.apple.numbers" hidden>`;
+ if(!L.length)h+=`<div class="card"><p class="muted">Noch keine Werte. Über „Import“ liest die App Laborbefunde als PDF (auch eingescannt), Foto, Excel (xlsx) oder CSV ein – du prüfst die erkannten Werte, bevor sie gespeichert werden. Alternativ mit „+ Eintragen“ von Hand.</p></div>`;
  else if(!S.labParam){const view=S.labView||'tabelle';
   const allDates=[...new Set(L.map(e=>e.datum))].sort((a,b)=>dval(b)-dval(a));if(S.labDate&&!allDates.includes(S.labDate))S.labDate='';const fd=S.labDate||'';
   const shown=fd?params.filter(p=>L.some(x=>x.parameter===p&&x.datum===fd)):params;const atD=p=>fd?L.find(x=>x.parameter===p&&x.datum===fd):latest(p);
@@ -349,7 +349,7 @@ function vLabor(){const L=S.v.labor;const params=[...new Set(L.map(e=>e.paramete
   <div class="row" style="margin-bottom:12px"><label for="fDate" style="margin:0">Labordatum</label><select id="fDate" style="width:auto;flex:1;max-width:360px"><option value="">Alle Termine (${allDates.length})</option>${allDates.map(d=>{const n=L.filter(x=>x.datum===d).length,o=L.filter(x=>x.datum===d&&flag(x)).length;return`<option value="${esc(d)}" ${d===fd?'selected':''}>${esc(fmtD(d))} · ${n} Werte${o?` · ${o} auffällig`:''}</option>`}).join('')}</select>${fd?`<button class="btn sm" id="fClr">Alle zeigen</button>`:''}</div>`;
   if(view==='liste')h+=`<div class="card">${shown.map(p=>{const e=atD(p),f=flag(e),n=L.filter(x=>x.parameter===p).length;return`<div class="li" data-p="${esc(p)}"><div class="grow"><h3>${esc(p)} ${infoBtn(p)}</h3><div class="small muted">${fmtD(e.datum)} · ${n} Wert${n>1?'e':''}</div></div>${spark(L.filter(x=>x.parameter===p),fd)}<div class="v"><span class="${f}">${esc(e.wert)} ${esc(e.einheit||'')}${flagTxt(f)}</span></div></div>`}).join('')}</div>`;
   else{const dates=fd?[fd]:allDates;
-   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${shown.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)} ${infoBtn(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const e=L.find(x=>x.parameter===p&&x.datum===d);if(!e)return'<td></td>';const f=flag(e);return`<td class="${f}">${esc(e.wert)}${flagTxt(f)}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+   h+=`<div class="tw"><table class="lt"><thead><tr><th>Wert</th>${dates.map(d=>`<th class="dh" data-d="${esc(d)}">${esc(fmtD(d))}</th>`).join('')}</tr></thead><tbody>${shown.map(p=>{const e0=latest(p);return`<tr data-p="${esc(p)}"><th><b>${esc(p)} ${infoBtn(p)}</b><span class="small muted">${esc(e0.einheit||'')}${refTxt(e0)?' · '+esc(refTxt(e0).replace('Ref. ','')):''}</span></th>${dates.map(d=>{const es=L.filter(x=>x.parameter===p&&x.datum===d);if(!es.length)return'<td></td>';const f=es.map(flag).find(Boolean)||'';return`<td class="${f}">${es.map(e=>esc(e.wert)+flagTxt(flag(e))).join(' / ')}</td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
    <p class="small muted">Neueste Werte links. Rot = über, orange = unter dem Referenzbereich. Zeile antippen für die Verlaufskurve, Datum antippen, um alle Werte dieses Termins zu löschen.</p>`}}
  else{const es=L.filter(e=>e.parameter===S.labParam).sort((a,b)=>dval(b.datum)-dval(a.datum));const e0=es[0];
   h+=`<div class="row" style="margin-bottom:12px"><button class="btn sm" id="bBack">‹ Alle Werte</button><span class="grow"></span><button class="btn sm" id="bRen">Umbenennen / zusammenführen</button></div><div class="card"><h2>${esc(S.labParam)} ${infoBtn(S.labParam)}</h2>${labInfo(S.labParam)?`<p class="small" style="margin:0 0 6px">${esc(labInfo(S.labParam))}</p>`:''}${(S.v.labInfo||{})[S.labParam]?`<p class="small" style="margin:0 0 6px"><b>Eigene Notiz:</b> ${esc(S.v.labInfo[S.labParam])}</p>`:''}<div class="small muted">${esc(refTxt(e0))} ${esc(e0.einheit||'')}</div><svg class="ch" id="chart"></svg><p class="small muted" style="margin:4px 0 0">Punkt antippen, um Datum und Wert zu sehen.</p></div>
@@ -520,30 +520,106 @@ async function pdfLines(buf){const pdfjs=await getPdfjs();const doc=await pdfjs.
   let cur=[],cy=null;const fl=()=>{if(cur.length)lines.push(cur.sort((a,b)=>a.x-b.x).map(i=>i.s).join(' '));cur=[]};for(const i of it){if(cy===null||Math.abs(i.y-cy)>3){fl();cy=i.y}cur.push(i)}fl()}return lines}
 function docDate(lines){for(const kw of[/abnahme/i,/entnahme/i,/probenahme/i,/eingang/i,/befunddatum|untersuchungsdatum/i,/endbefund|erstellt/i]){for(const l of lines){const i=l.search(kw);if(i>=0){const d=isoDate(l.slice(i));if(d)return d}}}
  const l=lines.find(l=>DATERE.test(l)&&!/geb/i.test(l));return l?isoDate(l):''}
+/* ---------- Kumulativbefunde (Ref.-Bereich vor Einheit, mehrere Datumsspalten) + OCR-Korrekturen ---------- */
+const UNITS=['%','/pl','fl','pg','g/dl','/nl','mmol/l','mg/dl','ml/min','U/l','µg/l','ng/ml','mU/l','mmol/mol','sec','G/l','T/l','l/l','mg/l','µmol/l','IU/l','pg/ml','ng/dl','/µl','µU/ml','g/l','Mio/µl','Tsd/µl','pg/Ery','µg/dl','nmol/l','pmol/l','kU/l','U/ml'];
+const lev=(a,b)=>{const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]};
+const UEQ=[['/pl','T/l','Mio/µl','10^12/l'],['/nl','G/l','Tsd/µl','10^9/l'],['µg/l','ng/ml'],['mU/l','µU/ml'],['U/l','IU/l','U/L'],['sec','s'],['pg','pg/Ery']];
+const uCanon=u=>{const k=String(u||'').toLowerCase().replace(/μ/g,'µ');const g=UEQ.findIndex(gr=>gr.some(x=>x.toLowerCase()===k));return g>=0?'#'+g:uKey(u)};
+const uKey=s=>String(s).toLowerCase().replace(/μ/g,'µ').replace(/[il1|!/]/g,'l').replace(/[^a-z%µ0-9²]/g,'');
+const DEFU=[[/^(leukozyt|thrombozyt|neutrophil.*abs)/,'/nl'],[/^erythrozyt/,'/pl'],[/^(ck|got|gpt|asat|alat|ggt|gammagt|ldh|alkphosphatase|alkalischephosphatase|lipase|amylase|cholinesterase)/,'U/l'],[/ferritin/,'µg/l'],[/^(crp|creaktivesprotein)/,'mg/dl'],[/^(albumin)$/,''],[/tsh/,'mU/l'],[/hba1cifcc|hba1cumr/,'mmol/mol']];
+function fixUnit(raw,param){const c=String(raw||'').replace(/^[^\w%/µμ]+|[^\w%/µμ²]+$/g,'');
+ const known=UNITS.find(u=>u.toLowerCase()===c.toLowerCase());if(known)return{u:known,ok:true};
+ const d=DEFU.find(([re])=>re.test(normP(param)));
+ if(!c)return{u:d?d[1]:'',ok:!d};
+ const k=uKey(c);let best='',bd=9;for(const u of UNITS){const x=lev(k,uKey(u))-(uKey(u).includes(k)?.5:0);if(x<bd){bd=x;best=u}}
+ if(bd<=0)return{u:best,ok:bd===0||uKey(best)===k};
+ if(d&&d[1])return{u:d[1],ok:false};if(bd<=1&&k.length>=2)return{u:best,ok:false};
+ if(bd<=2&&k.length>=3)return{u:best,ok:false};return{u:c,ok:false}}
+const decs=x=>{const m=String(x||'').match(/[.,](\d+)/);return m?m[1].length:0};
+function fixRef(rmin,rmax,vals){const v=vals.map(num).find(x=>!isNaN(x)&&x>0);const a=num(rmin),b=num(rmax);
+ if(v===undefined||decs(rmin)||decs(rmax))return[rmin,rmax,false];const top=!isNaN(b)?b:a;if(isNaN(top)||v>top/20)return[rmin,rmax,false];
+ for(const k of[1,2,3]){const f=10**k,lo=isNaN(a)?0:a/f,hi=isNaN(b)?Infinity:b/f;if(v>=lo*0.5&&v<=hi*2)return[isNaN(a)?'':(a/f).toFixed(k).replace('.',','),isNaN(b)?'':(b/f).toFixed(k).replace('.',','),true]}
+ return[rmin,rmax,false]}
+function fixVal(raw,rmin,rmax){let s=String(raw).replace(/^[^\d<>]+/,'').replace(/[^\d]+$/,'');const pre=(s.match(/^[<>]/)||[''])[0];let n=s.slice(pre.length).replace(',','.');
+ if(!/^\d+(\.\d+)?$/.test(n))return null;const rd=Math.max(decs(rmin),decs(rmax));let fixed=false;
+ if((rmin||rmax)&&rd>0&&decs(n)===rd+1){n=n.slice(0,-1);fixed=true}
+ else if((rmin||rmax)&&rd===0&&decs(n)===0&&n.length>=3){const hi=!isNaN(num(rmax))?num(rmax):num(rmin);if(hi>0&&+n>hi*8&&+n.slice(0,-1)<=hi*3){n=n.slice(0,-1);fixed=true}}
+ return{wert:(pre+n).replace('.',','),fixed}}
+const RANGE_RE=/(\d+(?:[.,]\d+)?)\s*[-–—=~]+\s*(\d+(?:[.,]\d+)?)|([<>≤≥])\s*(\d+(?:[.,]\d+)?)/;
+function findCumulHeader(lines){for(let i=0;i<lines.length;i++){const l=lines[i];const ds=[...l.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\b/g)].map(m=>isoDate(m[0]));
+ if(/ref/i.test(l)&&ds.length>=1&&!/geb/i.test(l))return i}return-1}
+function parseCumulative(lines){const out=[];let dates=[],times=[];
+ for(let i=0;i<lines.length;i++){const l=lines[i].replace(/[|]/g,' ').replace(/\s+/g,' ').trim();if(!l)continue;
+  const ds=[...l.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{2}|\d{4})\b/g)].map(m=>isoDate(m[0]));
+  if(/ref/i.test(l)&&ds.length&&!/geb/i.test(l)){dates=ds;const t1=[...l.matchAll(/\b\d{1,2}:\d{2}\b/g)].map(m=>m[0]);const t2=[...(lines[i+1]||'').matchAll(/\b\d{1,2}:\d{2}\b/g)].map(m=>m[0]);times=t1.length===ds.length?t1:t2.length===ds.length?t2:[];continue}
+  if(!dates.length||SKIP.test(l))continue;
+  const m=l.match(RANGE_RE);if(!m||m.index<2)continue;
+  let tk=l.slice(0,m.index).trim().split(' ');while(tk.length>1&&(tk[0].length<=1||!/^[A-Za-zÄÖÜäöü(]/.test(tk[0])))tk.shift();
+  let name=tk.join(' ').replace(/[:;,.\-–]+$/,'').trim();if(!/[A-Za-zÄÖÜäöü]{2}/.test(name)||name.length>48)continue;
+  if(/^[a-z][A-Z]$|^[a-z]{2}$/.test(name))name=name.toUpperCase();
+  {const base=name.split(' (')[0];if(base.length>=5){const kn=[...new Set([...(S.v?S.v.labor.map(x=>x.parameter.split(' (')[0]):[]),...LABOR])];const c=kn.find(x=>x!==base&&x.length>=5&&lev(x.toLowerCase(),base.toLowerCase())===1&&/\d/.test(x)===/\d/.test(base));if(c)name=c+name.slice(base.length)}}
+  let rmin=m[3]?(m[3]==='>'||m[3]==='≥'?cleanNum(m[4]):''):cleanNum(m[1]),rmax=m[3]?(m[3]==='<'||m[3]==='≤'?cleanNum(m[4]):''):cleanNum(m[2]);
+  const rest=l.slice(m.index+m[0].length).trim().split(' ').filter(Boolean);let unitRaw='';if(rest.length&&!/^[<>]?\d/.test(rest[0])){unitRaw=rest.shift()}
+  const vals=[];let gap=false;for(const t of rest){if(/^[<>]?\d/.test(t)||(/^[<>]$/.test(t)))vals.push(t);else if(/[A-Za-z]{2,}/.test(t)&&vals.length)gap=true}
+  const vv=[];for(let k=0;k<vals.length;k++){if(/^[<>]$/.test(vals[k])&&vals[k+1]){vv.push(vals[k]+vals[k+1]);k++}else vv.push(vals[k])}
+  if(!vv.length)continue;const[fmin,fmax,rfix]=fixRef(rmin,rmax,vv);const fu=fixUnit(unitRaw,name);
+  vv.slice(0,dates.length).forEach((raw,k)=>{const fv0=fixVal(raw,fmin,fmax);if(!fv0)return;const warn=[];
+   if(fv0.fixed)warn.push('Pfeil-Markierung als Ziffer gelesen – korrigiert');if(rfix)warn.push('Referenz-Kommastelle ergänzt');if(!fu.ok)warn.push('Einheit unsicher');
+   if(gap||(vv.length<dates.length&&dates.length>1&&k>0))warn.push('Spalte/Datum prüfen');
+   {const v=num(fv0.wert),lo=num(fmin),hi=num(fmax);if(!isNaN(v)&&((!isNaN(lo)&&lo>0&&v<lo/5)||(!isNaN(hi)&&hi>0&&v>hi*5)))warn.push('Wert unplausibel – mit dem Befund vergleichen');
+    if(/[<>]/.test(fv0.wert))warn.push('Grenzwert-Angabe prüfen');if(decs(fv0.wert)>0&&!decs(fmin)&&!decs(fmax)&&Math.max(num(fmin)||0,num(fmax)||0)>=10&&!isNaN(v)&&v<Math.max(num(fmin)||0,num(fmax)||0)/5)warn.push('Referenz prüfen (Komma?)')}
+   out.push({parameter:name,wert:fv0.wert,einheit:fu.u,refMin:fmin,refMax:fmax,datum:dates[k],zeit:times[k]||'',warn})})}
+ return out}
+
+/* ---------- Texterkennung (OCR) für Scans und Fotos – läuft auf dem Gerät ---------- */
+const OCR_JS='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';let tessP;
+function loadTess(){return tessP||(tessP=new Promise((res,rej)=>{if(window.Tesseract)return res(window.Tesseract);const sc=document.createElement('script');sc.src=OCR_JS;sc.onload=()=>window.Tesseract?res(window.Tesseract):rej(new Error('Texterkennung nicht verfügbar'));sc.onerror=()=>{tessP=null;rej(new Error('Die Texterkennung konnte nicht geladen werden. Beim ersten Mal ist eine Internetverbindung nötig.'))};document.head.appendChild(sc)}))}
+async function pdfCanvases(buf){const pdfjs=await getPdfjs();const doc=await pdfjs.getDocument({data:new Uint8Array(buf)}).promise;const out=[];
+ for(let i=1;i<=Math.min(doc.numPages,8);i++){const pg=await doc.getPage(i);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(4,2480/v0.width)});
+  const c=document.createElement('canvas');c.width=vp.width|0;c.height=vp.height|0;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:x,viewport:vp}).promise;out.push(c)}return out}
+async function imgCanvas(file){const bmp=await createImageBitmap(file);const sc=Math.min(1,2600/Math.max(bmp.width,bmp.height));const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c}
+async function ocrLines(canvases){const box=sheet(`<h2>Texterkennung läuft</h2><p>Der Befund ist ein Scan. Die App liest den Text jetzt direkt auf diesem Gerät – das dauert pro Seite etwa 10–40 Sekunden.</p><p id="ocrP" class="hi">Starte …</p><p class="small muted">Beim allerersten Mal wird das Texterkennungs-Programm (Open Source, ca. 5 MB) einmalig geladen. Der Befund selbst verlässt das Gerät nicht.</p>`,()=>{});
+ const P=t=>{const e=document.querySelector('#ocrP');if(e)e.textContent=t};let cur=0;P('Lade Texterkennung …');
+ const T=await loadTess();const w=await T.createWorker('deu',1,{logger:m=>{if(m.status==='recognizing text')P(`Seite ${cur+1} von ${canvases.length}: ${Math.round(m.progress*100)} %`);else if(/load/i.test(m.status))P('Lade Sprachdaten …')}});
+ try{await w.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'})}catch(e){}
+ const lines=[];for(cur=0;cur<canvases.length;cur++){const{data}=await w.recognize(canvases[cur]);lines.push(...String(data.text||'').split('\n'))}
+ await w.terminate();closeSheet();return lines}
+
 async function labImport(file){const n=file.name.toLowerCase();
  const how=(t,steps)=>sheet(`<h2>${t}</h2><p>Dieses Format kann die App nicht direkt lesen. So geht es trotzdem:</p><ol>${steps.map(x=>`<li style="margin:6px 0">${x}</li>`).join('')}</ol><p class="small muted">Danach die neue Datei hier über „Import“ auswählen.</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{});
  if(n.endsWith('.numbers'))return how('Numbers-Datei',['Datei in der Numbers-App öffnen.','Oben auf <b>…</b> (bzw. Teilen-Symbol) tippen → <b>Exportieren</b>.','<b>Excel</b> wählen, bei mehreren Tabellen „Eine pro Blatt“, dann <b>In Dateien sichern</b>.']);
  if(n.endsWith('.xls'))return how('Alte Excel-Datei (.xls)',['Datei in Excel oder Numbers öffnen.','Als <b>Excel-Arbeitsmappe (.xlsx)</b> oder <b>CSV</b> speichern bzw. exportieren.']);
- toast('Lese Datei …');const buf=await file.arrayBuffer();let rows=[],date='';
- try{if(n.endsWith('.pdf')||file.type==='application/pdf'){const lines=await pdfLines(buf);if(!lines.length)return toast('Kein Text im PDF – vermutlich ein Scan. Bitte vorerst von Hand eintragen.');date=docDate(lines);lines.forEach((l,i)=>{const e=parseLine(l);if(!e)return;if(!e.refMin&&!e.refMax){const nx=lines[i+1]||'';if(/^[^\d]{2,30}:\s*[<>≤≥]?\s*\d/.test(nx)){const r=parseRef(nx.split(':').slice(1).join(':'));if(r){e.refMin=r.refMin;e.refMax=r.refMax}}}rows.push(e)})}
+ toast('Lese Datei …');const buf=await file.arrayBuffer();let rows=[],date='',ocr=false;
+ try{const isImg=/^image\//.test(file.type)||/\.(jpe?g|png|heic|heif|webp)$/.test(n);
+  if(isImg||n.endsWith('.pdf')||file.type==='application/pdf'){let lines=isImg?[]:await pdfLines(buf.slice(0));
+   if(lines.join('').replace(/\s/g,'').length<40){ocr=true;lines=await ocrLines(isImg?[await imgCanvas(file)]:await pdfCanvases(buf.slice(0)))}
+   date=docDate(lines);if(findCumulHeader(lines)>=0)rows=parseCumulative(lines);
+   if(!rows.length)lines.forEach((l,i)=>{const e=parseLine(l);if(!e)return;if(!e.refMin&&!e.refMax){const nx=lines[i+1]||'';if(/^[^\d]{2,30}:\s*[<>≤≥]?\s*\d/.test(nx)){const r=parseRef(nx.split(':').slice(1).join(':'));if(r){e.refMin=r.refMin;e.refMax=r.refMax}}}if(ocr)e.warn=['per Texterkennung gelesen – prüfen'];rows.push(e)})}
   else if(n.endsWith('.xlsx')){for(const sh of await readXlsx(buf))rows.push(...tableToEntries(sh))}
-  else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){return sheet(`<h2>Import fehlgeschlagen</h2><p>Die Datei konnte nicht gelesen werden.</p><p class="small muted">Technische Meldung: ${esc(e&&e.message||e)}</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{})}
- if(!rows.length)return toast('Keine Laborwerte erkannt. Bitte von Hand eintragen.');
+  else{for(const sh of readCsv(td.decode(buf)))rows.push(...tableToEntries(sh))}}catch(e){closeSheet();return sheet(`<h2>Import fehlgeschlagen</h2><p>Die Datei konnte nicht gelesen werden.</p><p class="small muted">Technische Meldung: ${esc(e&&e.message||e)}</p><div class="acts"><button class="btn pri" data-act="x">OK</button></div>`,()=>{})}
+ if(!rows.length)return toast(ocr?'Im Scan wurden keine Laborwerte erkannt. Bitte von Hand eintragen.':'Keine Laborwerte erkannt. Bitte von Hand eintragen.');
  const known=[...new Set([...S.v.labor.map(x=>x.parameter),...LABOR])];rows.forEach(r=>{const k=known.find(k=>k.toLowerCase()===r.parameter.toLowerCase());if(k)r.parameter=k});
  importPreview(file,rows,date||today())}
 function importPreview(file,rows,date){const ownDates=rows.some(r=>r.datum);const tt=$('.toast');if(tt)tt.hidden=true;
- sheet(`<h2>Import prüfen</h2><p class="small muted">${esc(file.name)} · ${rows.length} Werte erkannt. Bitte jeden Wert mit dem Befund vergleichen, Fehler korrigieren und Unpassendes abwählen.</p>
+ const uD=[...new Set(rows.map(r=>r.datum).filter(Boolean))].sort((a,b)=>dval(a)-dval(b));
+ rows.forEach(r=>{r.warn=r.warn||[];const prev=S.v.labor.filter(x=>x.parameter===r.parameter&&x.einheit).sort((a,b)=>dval(b.datum)-dval(a.datum))[0];if(!prev||!r.einheit)return;
+  if(uCanon(prev.einheit)===uCanon(r.einheit)){r.einheit=prev.einheit;r.warn=r.warn.filter(w=>w!=='Einheit unsicher')}
+  else r.warn.push(`bisher in „${prev.einheit}“ gespeichert – evtl. anderer Messwert`)});
+ const nW=rows.filter(r=>r.warn.length).length;
+ sheet(`<h2>Import prüfen</h2><p class="small muted">${esc(file.name)} · ${rows.length} Werte erkannt${uD.length>1?` · ${uD.length} Termine`:''}. Bitte jeden Wert mit dem Befund vergleichen, Fehler korrigieren und Unpassendes abwählen.</p>
+ ${nW?`<div class="hint"><b>${nW} Werte mit Hinweis</b> (orange markiert) – bitte besonders genau mit dem Befund vergleichen.</div>`:''}
+ <button class="btn" data-act="scan" style="width:100%;margin-bottom:4px">Befund daneben ansehen</button>
  ${field('datum',ownDates?'Datum (für Werte ohne eigenes Datum)':'Datum des Befunds',date,'date','data-nofocus="1"')}
  <label><input type="checkbox" name="keep" checked style="width:auto;margin-right:8px">Befund zusätzlich unter Dokumente ablegen</label>
  <div class="small muted" style="display:grid;grid-template-columns:32px repeat(4,minmax(0,1fr));gap:6px;margin-top:14px"><span></span><span>Ergebnis</span><span>Einheit</span><span>Ref. von</span><span>Ref. bis</span></div>
  ${rows.map((r,i)=>`<div class="imp" data-i="${i}"><input type="checkbox" name="on${i}" checked aria-label="übernehmen"><input class="n" name="p${i}" value="${esc(r.parameter)}" aria-label="Wert">
- <div class="g"><input name="w${i}" value="${esc(r.wert)}" inputmode="decimal" aria-label="Ergebnis"><input name="u${i}" value="${esc(r.einheit)}" aria-label="Einheit"><input name="a${i}" value="${esc(r.refMin)}" inputmode="decimal" aria-label="Referenz von"><input name="b${i}" value="${esc(r.refMax)}" inputmode="decimal" aria-label="Referenz bis"></div>${r.datum?`<div class="small muted" style="grid-column:2">${fmtD(r.datum)}</div>`:''}</div>`).join('')}
- <div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f,b)=>{if(a!=='ok')return;
+ <div class="g"><input name="w${i}" value="${esc(r.wert)}" inputmode="decimal" aria-label="Ergebnis"><input name="u${i}" value="${esc(r.einheit)}" aria-label="Einheit"><input name="a${i}" value="${esc(r.refMin)}" inputmode="decimal" aria-label="Referenz von"><input name="b${i}" value="${esc(r.refMax)}" inputmode="decimal" aria-label="Referenz bis"></div>${r.datum?(uD.length>1?`<div style="grid-column:2" class="row"><select name="d${i}" aria-label="Datum" style="width:auto;padding:6px 8px;font-size:15px">${uD.map(d=>`<option value="${esc(d)}" ${d===r.datum?'selected':''}>${esc(fmtD(d))}</option>`).join('')}</select>${r.zeit?`<span class="small muted">${esc(r.zeit)} Uhr</span>`:''}</div>`:`<div class="small muted" style="grid-column:2">${fmtD(r.datum)}${r.zeit?' · '+esc(r.zeit)+' Uhr':''}</div>`):''}${r.warn.length?`<div class="small" style="grid-column:2;color:var(--warn)">⚠ ${esc(r.warn.join(' · '))}</div>`:''}</div>`).join('')}
+ <div class="acts"><button class="btn" data-act="x">Abbrechen</button><button class="btn pri" data-act="ok">Übernehmen</button></div>`,async(a,f,b)=>{if(a==='scan')return showViewer(file,file.name,file.type||'application/pdf');if(a!=='ok')return;
   b.disabled=true;b.textContent='Speichere …';const d0=fv(f,'datum')||today();let n=0;const docId=f.elements.keep.checked?uid():null;
-  rows.forEach((r,i)=>{if(!f.elements['on'+i].checked)return;const e={id:uid(),datum:r.datum||d0,parameter:fv(f,'p'+i),wert:fv(f,'w'+i),einheit:fv(f,'u'+i),refMin:fv(f,'a'+i),refMax:fv(f,'b'+i),notiz:'Import: '+file.name,src:docId};
-   if(!e.parameter||!e.wert)return;if(S.v.labor.some(x=>x.parameter===e.parameter&&x.datum===e.datum&&x.wert===e.wert))return;S.v.labor.push(e);n++});
+  rows.forEach((r,i)=>{if(!f.elements['on'+i].checked)return;const e={id:uid(),datum:(f.elements['d'+i]&&f.elements['d'+i].value)||r.datum||d0,parameter:fv(f,'p'+i),wert:fv(f,'w'+i),einheit:fv(f,'u'+i),refMin:fv(f,'a'+i),refMax:fv(f,'b'+i),notiz:'Import: '+file.name+(r.zeit?` · ${r.zeit} Uhr`:''),src:docId,zeit:r.zeit||''};
+   if(!e.parameter||!e.wert)return;if(S.v.labor.some(x=>x.parameter===e.parameter&&x.datum===e.datum&&x.wert===e.wert&&(x.zeit||'')===e.zeit))return;S.v.labor.push(e);n++});
   if(docId){const fi=await addFile(file);const ds=rows.map(r=>r.datum).filter(Boolean).sort((a,b)=>dval(b)-dval(a));
-   S.v.docs.push({id:docId,titel:ownDates?'Labortabelle '+file.name.replace(/\.\w+$/,''):'Laborbefund '+fmtD(d0),kategorie:'Labor',datum:ownDates&&ds[0]?ds[0]:d0,notiz:ownDates&&ds.length?`Werte vom ${fmtD(ds[ds.length-1])} bis ${fmtD(ds[0])}`:'',...fi})}
+   S.v.docs.push({id:docId,titel:ownDates?(/\.(xlsx|csv|txt)$/i.test(file.name)?'Labortabelle '+file.name.replace(/\.\w+$/,''):'Laborbefund '+(ds.length>1&&ds[ds.length-1]!==ds[0]?fmtD(ds[ds.length-1])+' – '+fmtD(ds[0]):fmtD(ds[0]||d0))):'Laborbefund '+fmtD(d0),kategorie:'Labor',datum:ownDates&&ds[0]?ds[0]:d0,notiz:ownDates&&ds.length?`Werte vom ${fmtD(ds[ds.length-1])} bis ${fmtD(ds[0])}`:'',...fi})}
   await save();closeSheet();toast(`${n} Werte übernommen`);renderMain()});
  document.querySelectorAll('.imp input[type=checkbox]').forEach(c=>c.onchange=()=>c.closest('.imp').classList.toggle('off',!c.checked))}
 
